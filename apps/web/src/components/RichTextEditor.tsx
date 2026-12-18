@@ -26,10 +26,9 @@ export function RichTextEditor({ value, onChange, onBlur, placeholder = 'Writeâ€
 
   useEffect(() => {
     const el = ref.current; if (!el) return;
-    if (value !== lastEmitted.current) {
-      if (document.activeElement !== el || el.innerHTML !== value) el.innerHTML = value || '';
-      lastEmitted.current = value;
-    }
+    if (document.activeElement === el && value === lastEmitted.current) return;
+    if (el.innerHTML !== (value || '')) el.innerHTML = value || '';
+    lastEmitted.current = value;
   }, [value]);
 
   useEffect(() => {

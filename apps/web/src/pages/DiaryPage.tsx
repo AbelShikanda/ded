@@ -90,8 +90,14 @@ export function DiaryPage() {
   const [form, setForm] = useState<DiaryForm | null>(null);
   const formRef = useRef<DiaryForm | null>(null);
   const dateRef = useRef(selectedDate);
+  const seqRef = useRef(0);
   const dirtyRef = useRef(false);
+  const aliveRef = useRef(true);
+  const pendingSavesRef = useRef(0);
+  const queuedRef = useRef<{ seq: number; promise: Promise<StoredDiaryDate | null> } | null>(null);
+  const saveQueueRef = useRef<Promise<unknown>>(Promise.resolve());
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [templateId, setTemplateId] = useState('');
@@ -111,19 +117,41 @@ export function DiaryPage() {
   const recentPages = useMemo(() => data.diary_dates.filter((d) => d.journalText || d.title || d.highlights || d.eveningReflection).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12), [data.diary_dates]);
   const diaryFromStore = data.diary_dates.find((d) => d.date === selectedDate);
 
-  const persist = useCallback(async () => {
+  const persist = useCallback((): Promise<StoredDiaryDate | null> => {
     const f = formRef.current;
-    if (!f || !dirtyRef.current) return;
     const date = dateRef.current;
-    dirtyRef.current = false;
-    try {
-      const saved = await saveDiaryDate(user.id, date, {
-        title: f.title, intention: f.intention, journalHtml: f.journalHtml, journalText: f.journalText || stripHtml(f.journalHtml),
-        journalMode: f.journalMode, blocks: f.blocks, highlights: f.highlights, accomplishments: f.accomplishments, outstanding: f.outstanding,
-        lessons: f.lessons, mood: f.mood, rating: f.rating, eveningReflection: f.eveningReflection, tags: f.tags, privacy: f.privacy,
-      }, { silent: true });
-      if (dateRef.current === date) setSavedAt(saved.updatedAt);
-    } catch (err: any) { dirtyRef.current = true; toast(err?.message ?? 'Could not save diary page', 'error'); }
+    const seq = seqRef.current;
+    if (!f || !dirtyRef.current) return Promise.resolve(null);
+    if (queuedRef.current?.seq === seq) return queuedRef.current.promise;
+    const run = async (): Promise<StoredDiaryDate | null> => {
+      try {
+        const saved = await saveDiaryDate(user.id, date, {
+          title: f.title, intention: f.intention, journalHtml: f.journalHtml, journalText: f.journalText || stripHtml(f.journalHtml),
+          journalMode: f.journalMode, blocks: f.blocks, highlights: f.highlights, accomplishments: f.accomplishments, outstanding: f.outstanding,
+          lessons: f.lessons, mood: f.mood, rating: f.rating, eveningReflection: f.eveningReflection, tags: f.tags, privacy: f.privacy,
+        }, { silent: true });
+        if (dateRef.current === date) {
+          if (seqRef.current === seq) dirtyRef.current = false;
+          if (aliveRef.current) setSavedAt(saved.updatedAt);
+        }
+        return saved;
+      } catch (err: any) {
+        if (dateRef.current === date) dirtyRef.current = true;
+        if (aliveRef.current) toast(err?.message ?? 'Could not save diary page', 'error');
+        return null;
+      }
+    };
+    pendingSavesRef.current += 1;
+    if (aliveRef.current) setSaving(true);
+    const task = saveQueueRef.current.then(run, run);
+    saveQueueRef.current = task.catch(() => undefined);
+    const tracked = task.finally(() => {
+      pendingSavesRef.current -= 1;
+      if (queuedRef.current?.seq === seq) queuedRef.current = null;
+      if (aliveRef.current && pendingSavesRef.current === 0) setSaving(false);
+    });
+    queuedRef.current = { seq, promise: tracked };
+    return tracked;
   }, [user.id]);
 
   useEffect(() => {
@@ -133,23 +161,48 @@ export function DiaryPage() {
       const rec = await ensureDiaryDate(user.id, selectedDate, { silent: true });
       if (cancelled) return;
       const f = formFromDiary(rec);
-      dateRef.current = selectedDate; formRef.current = f; dirtyRef.current = false; setForm(f); setSavedAt(rec.updatedAt);
-    })().catch((err) => toast(err?.message ?? 'Could not open diary page', 'error'));
+      seqRef.current += 1;
+      dateRef.current = selectedDate; formRef.current = f; dirtyRef.current = false;
+      if (aliveRef.current) { setForm(f); setSavedAt(rec.updatedAt); }
+    })().catch((err) => { if (aliveRef.current) toast(err?.message ?? 'Could not open diary page', 'error'); });
     return () => { cancelled = true; };
   }, [user.id, selectedDate, persist]);
 
   useEffect(() => {
-    const onLeave = () => { if (timerRef.current) clearTimeout(timerRef.current); void persist(); };
-    window.addEventListener('beforeunload', onLeave);
-    return () => { window.removeEventListener('beforeunload', onLeave); void persist(); };
+    aliveRef.current = true;
+    const flush = () => {
+      if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
+      if (dirtyRef.current) void persist();
+    };
+    const onVisibility = () => { if (document.visibilityState === 'hidden') flush(); };
+    window.addEventListener('beforeunload', flush);
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('beforeunload', flush);
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onVisibility);
+      aliveRef.current = false;
+      flush();
+    };
   }, [persist]);
+
+  useEffect(() => {
+    setEditorEntry(undefined);
+    setShareEntry(null);
+    setDeleteEntryTarget(null);
+  }, [selectedDate]);
 
   const update = (patch: Partial<DiaryForm>) => {
     const current = formRef.current; if (!current) return;
     const next = { ...current, ...patch };
+    seqRef.current += 1;
     formRef.current = next; setForm(next); dirtyRef.current = true;
     if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => { void persist(); }, 800);
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null;
+      void persist();
+    }, 800);
   };
 
   const changeDate = (date: string) => {
@@ -194,6 +247,7 @@ export function DiaryPage() {
       journalText: stripHtml((cur.journalHtml || '') + (patch.journalHtml ?? '')),
       blocks: [...cur.blocks, ...(patch.blocks ?? [])],
     };
+    seqRef.current += 1;
     formRef.current = next; setForm(next); dirtyRef.current = true;
     await persist();
     toast(`Template “${tpl.name}” applied.`, 'success');
@@ -244,7 +298,7 @@ export function DiaryPage() {
               <div className="row between wrap" style={{ gap: 8 }}>
                 <div className="eyebrow">{formatLongDate(selectedDate)}</div>
                 <div className="row" style={{ gap: 6 }}>
-                  <span className="tiny" style={{ color: 'var(--paper-muted)' }}>{savedAt ? `Saved ${new Date(savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Not saved yet'}</span>
+                  <span className="tiny" style={{ color: 'var(--paper-muted)' }}>{saving ? 'Saving…' : dirtyRef.current ? 'Unsaved changes' : savedAt ? `Saved ${new Date(savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Not saved yet'}</span>
                   <div className="segmented" style={{ background: 'color-mix(in srgb, var(--paper-border) 45%, transparent)', borderColor: 'var(--paper-border)' }}>
                     <button type="button" className={f.journalMode === 'rich' ? 'active' : ''} onClick={() => update({ journalMode: 'rich' })}>Rich</button>
                     <button type="button" className={f.journalMode === 'blocks' ? 'active' : ''} onClick={() => update({ journalMode: 'blocks' })}>Blocks</button>

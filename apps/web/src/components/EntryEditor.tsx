@@ -55,11 +55,19 @@ export function EntryEditor({ entry, date, defaultPrivacy, focusTitle, onClose, 
   const goals = useDataStore((s) => s.goals);
   const [draft, setDraft] = useState<Draft>(() => draftFromEntry(entry, defaultPrivacy));
   const draftRef = useRef(draft);
+  const dateRef = useRef(date);
   const idRef = useRef<string | null>(entry?.id ?? null);
   const createdRef = useRef<boolean>(Boolean(entry));
   const seqRef = useRef(0);
+  const savedSeqRef = useRef(0);
   const dirtyRef = useRef(false);
+  const deletedRef = useRef(false);
+  const aliveRef = useRef(true);
+  const lastSavedRef = useRef<StoredEntry | null>(null);
+  const saveQueueRef = useRef<Promise<unknown>>(Promise.resolve());
+  const pendingSavesRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onCreatedRef = useRef(onCreated);
   const [savedAt, setSavedAt] = useState<string | null>(entry?.updatedAt ?? null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,6 +78,8 @@ export function EntryEditor({ entry, date, defaultPrivacy, focusTitle, onClose, 
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => { onCreatedRef.current = onCreated; }, [onCreated]);
 
   useEffect(() => {
     if (focusTitle) setTimeout(() => titleRef.current?.focus(), 60);
@@ -84,52 +94,80 @@ export function EntryEditor({ entry, date, defaultPrivacy, focusTitle, onClose, 
     });
   }, []);
 
-  const persist = useCallback(async (opts: { manual?: boolean } = {}) => {
-    const uid = useAuthStore.getState().user?.id;
-    if (!uid) return null;
-    const d = draftRef.current;
-    if (!idRef.current && !d.title.trim() && !d.contentText.trim() && !d.blocks.some((b) => (b.text ?? '').trim() || (b.items ?? []).some((i) => i.text.trim()))) {
-      if (opts.manual) toast('Nothing to save yet — add a title or some content.', 'info');
-      return null;
-    }
-    const seq = seqRef.current;
-    setSaving(true); setError(null);
-    try {
-      const saved = await saveEntry(uid, {
-        id: idRef.current ?? undefined, date,
-        title: d.title, time: blankToNull(d.time), contentHtml: d.contentHtml, contentText: d.contentText || stripHtml(d.contentHtml),
-        mode: d.mode, blocks: d.blocks, categories: d.categories, tags: d.tags, people: d.people, status: d.status, archived: d.archived,
-        privacy: d.privacy, knowledgeStatus: d.knowledgeStatus, attachments: d.attachments,
-        linkedTaskIds: d.linkedTaskIds, linkedCommitmentIds: d.linkedCommitmentIds, linkedGoalIds: d.linkedGoalIds,
-      });
-      idRef.current = saved.id;
-      if (!createdRef.current) { createdRef.current = true; onCreated?.(saved); }
-      if (seqRef.current === seq) dirtyRef.current = false;
-      setSavedAt(saved.updatedAt);
-      return saved;
-    } catch (err: any) {
-      setError(err?.message ?? 'Could not save entry');
-      return null;
-    } finally { setSaving(false); }
-  }, [date, onCreated]);
-
-  useEffect(() => {
-    if (!dirtyRef.current) return;
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => { void persist(); }, 900);
-    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
-  }, [draft, persist]);
+  const persist = useCallback((opts: { manual?: boolean } = {}): Promise<StoredEntry | null> => {
+    const run = async (): Promise<StoredEntry | null> => {
+      if (deletedRef.current) return null;
+      const uid = useAuthStore.getState().user?.id;
+      if (!uid) return null;
+      const d = draftRef.current;
+      const seq = seqRef.current;
+      if (!idRef.current && !d.title.trim() && !d.contentText.trim() && !d.blocks.some((b) => (b.text ?? '').trim() || (b.items ?? []).some((i) => i.text.trim()))) {
+        if (opts.manual) toast('Nothing to save yet — add a title or some content.', 'info');
+        return null;
+      }
+      if (idRef.current && seq === savedSeqRef.current && !opts.manual) return lastSavedRef.current;
+      pendingSavesRef.current += 1;
+      if (aliveRef.current) { setSaving(true); setError(null); }
+      try {
+        const saved = await saveEntry(uid, {
+          id: idRef.current ?? undefined, date: dateRef.current,
+          title: d.title, time: blankToNull(d.time), contentHtml: d.contentHtml, contentText: d.contentText || stripHtml(d.contentHtml),
+          mode: d.mode, blocks: d.blocks, categories: d.categories, tags: d.tags, people: d.people, status: d.status, archived: d.archived,
+          privacy: d.privacy, knowledgeStatus: d.knowledgeStatus, attachments: d.attachments,
+          linkedTaskIds: d.linkedTaskIds, linkedCommitmentIds: d.linkedCommitmentIds, linkedGoalIds: d.linkedGoalIds,
+        });
+        idRef.current = saved.id;
+        lastSavedRef.current = saved;
+        savedSeqRef.current = seq;
+        dirtyRef.current = seqRef.current !== seq;
+        if (!createdRef.current) { createdRef.current = true; if (aliveRef.current) onCreatedRef.current?.(saved); }
+        if (aliveRef.current) setSavedAt(saved.updatedAt);
+        return saved;
+      } catch (err: any) {
+        if (aliveRef.current) setError(err?.message ?? 'Could not save entry');
+        return null;
+      } finally {
+        pendingSavesRef.current -= 1;
+        if (aliveRef.current && pendingSavesRef.current === 0) setSaving(false);
+      }
+    };
+    const task = saveQueueRef.current.then(run, run);
+    saveQueueRef.current = task.catch(() => undefined);
+    return task;
+  }, []);
 
   const flushOnLeave = useCallback(async () => {
     if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
     if (dirtyRef.current) await persist();
+    if (deletedRef.current) return;
     const uid = useAuthStore.getState().user?.id;
     const id = idRef.current;
     if (uid && id) {
       const row = await db.entries.get(id) as StoredEntry | undefined;
-      if (row && row.ownerId === uid) await snapshotEntryVersion(uid, row, 'autosave').catch(() => {});
+      if (row && row.ownerId === uid && !row.deletedAt) await snapshotEntryVersion(uid, row, 'autosave').catch(() => {});
     }
   }, [persist]);
+
+  useEffect(() => {
+    if (!dirtyRef.current) return;
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null;
+      void persist();
+    }, 900);
+    return () => {
+      if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
+    };
+  }, [draft, persist]);
+
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+      if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
+      if (dirtyRef.current && !deletedRef.current) void flushOnLeave();
+    };
+  }, [flushOnLeave]);
 
   const close = async () => { await flushOnLeave(); onClose(); };
 
@@ -143,8 +181,11 @@ export function EntryEditor({ entry, date, defaultPrivacy, focusTitle, onClose, 
 
   const trash = async () => {
     const uid = useAuthStore.getState().user?.id; const id = idRef.current;
-    if (!uid || !id) { onClose(); return; }
+    deletedRef.current = true;
     dirtyRef.current = false;
+    if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
+    if (!uid || !id) { onClose(); return; }
+    await saveQueueRef.current.catch(() => undefined);
     await deleteEntry(uid, id);
     toast('Entry moved to trash.', 'info');
     onDeleted?.(id); setConfirmDelete(false); onClose();
@@ -332,7 +373,9 @@ export function EntryEditor({ entry, date, defaultPrivacy, focusTitle, onClose, 
                     const uid = useAuthStore.getState().user?.id; if (!uid) return;
                     const restored = await restoreEntryVersion(uid, v);
                     if (restored) {
-                      setDraft(draftFromEntry(restored as any)); draftRef.current = draftFromEntry(restored as any); dirtyRef.current = false; setSavedAt(restored.updatedAt);
+                      const next = draftFromEntry(restored as StoredEntry);
+                      seqRef.current += 1; savedSeqRef.current = seqRef.current; lastSavedRef.current = restored;
+                      draftRef.current = next; dirtyRef.current = false; setDraft(next); setError(null); setSavedAt(restored.updatedAt);
                       setShowHistory(false); toast(`Restored version ${v.versionNumber}.`, 'success');
                     }
                   }}>Restore</button>
