@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, it, expect, afterEach } from 'vitest';
 import { createTestApp, h, makeEntry, pushOps, registerUser, type TestCtx } from './helpers.js';
 
@@ -10,6 +12,11 @@ describe('account lifecycle', () => {
     const u = await registerUser(ctx);
     const other = await registerUser(ctx);
     await pushOps(ctx, u.cookie, [{ entity: 'entries', id: 'ent_export', op: 'upsert', baseVersion: 0, data: makeEntry('ent_export', { title: 'Exported entry' }) }]);
+    const userDir = path.join(ctx.config.uploadDir, u.user.id);
+    fs.mkdirSync(userDir, { recursive: true });
+    fs.writeFileSync(path.join(userDir, 'fil_owned'), 'attachment');
+    ctx.db.prepare('INSERT INTO files (id, user_id, filename, mime_type, size, storage_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run('fil_owned', u.user.id, 'owned.txt', 'text/plain', 10, 'fil_owned', new Date().toISOString());
     const exp = await ctx.app.inject({ method: 'GET', url: '/api/account/export', headers: h(u.cookie) });
     expect(exp.statusCode).toBe(200);
     const payload = exp.json();
@@ -26,6 +33,11 @@ describe('account lifecycle', () => {
     expect(me.statusCode).toBe(401);
     const rows = ctx.db.prepare('SELECT COUNT(*) AS n FROM diary_entries WHERE user_id = ?').get(u.user.id) as any;
     expect(rows.n).toBe(0);
+    const files = ctx.db.prepare('SELECT COUNT(*) AS n FROM files WHERE user_id = ?').get(u.user.id) as any;
+    expect(files.n).toBe(0);
+    const sessions = ctx.db.prepare('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?').get(u.user.id) as any;
+    expect(sessions.n).toBe(0);
+    expect(fs.existsSync(userDir)).toBe(false);
     // Other user's data untouched
     const otherMe = await ctx.app.inject({ method: 'GET', url: '/api/auth/me', headers: h(other.cookie) });
     expect(otherMe.statusCode).toBe(200);

@@ -118,6 +118,43 @@ describe('authentication', () => {
     expect(replay.statusCode).toBe(401);
   });
 
+  it('changes password, keeps the current session and revokes other sessions', async () => {
+    ctx = await createTestApp();
+    const u = await registerUser(ctx);
+    const login2 = await ctx.app.inject({ method: 'POST', url: '/api/auth/login', headers: h(), payload: { email: u.email, password: u.password, deviceName: 'Tablet' } });
+    const cookie2 = getCookie(login2);
+    expect(cookie2).toContain('ded_session=');
+    const changed = await ctx.app.inject({
+      method: 'POST', url: '/api/auth/change-password', headers: h(u.cookie),
+      payload: { currentPassword: u.password, newPassword: 'ChangedPass456!' },
+    });
+    expect(changed.statusCode).toBe(200);
+    const current = await ctx.app.inject({ method: 'GET', url: '/api/auth/me', headers: h(u.cookie) });
+    expect(current.statusCode).toBe(200);
+    const other = await ctx.app.inject({ method: 'GET', url: '/api/auth/me', headers: h(cookie2) });
+    expect(other.statusCode).toBe(401);
+    const oldPassword = await ctx.app.inject({ method: 'POST', url: '/api/auth/login', headers: h(), payload: { email: u.email, password: u.password } });
+    expect(oldPassword.statusCode).toBe(401);
+    const newPassword = await ctx.app.inject({ method: 'POST', url: '/api/auth/login', headers: h(), payload: { email: u.email, password: 'ChangedPass456!' } });
+    expect(newPassword.statusCode).toBe(200);
+  });
+
+  it('logs out every session and marks API responses no-store', async () => {
+    ctx = await createTestApp();
+    const u = await registerUser(ctx);
+    const login2 = await ctx.app.inject({ method: 'POST', url: '/api/auth/login', headers: h(), payload: { email: u.email, password: u.password } });
+    const cookie2 = getCookie(login2);
+    const all = await ctx.app.inject({ method: 'POST', url: '/api/auth/logout-all', headers: h(u.cookie) });
+    expect(all.statusCode).toBe(200);
+    expect(all.headers['cache-control']).toBe('no-store');
+    expect(all.headers['x-content-type-options']).toBe('nosniff');
+    expect(all.headers['x-frame-options']).toBe('DENY');
+    const first = await ctx.app.inject({ method: 'GET', url: '/api/auth/me', headers: h(u.cookie) });
+    const second = await ctx.app.inject({ method: 'GET', url: '/api/auth/me', headers: h(cookie2) });
+    expect(first.statusCode).toBe(401);
+    expect(second.statusCode).toBe(401);
+  });
+
   it('lists and revokes devices; logs security events', async () => {
     ctx = await createTestApp();
     const u = await registerUser(ctx);
