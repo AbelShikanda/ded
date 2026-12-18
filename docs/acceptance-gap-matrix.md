@@ -23,9 +23,9 @@ Status meanings:
 | 11 | Notifications respect preferences | Partial | In-app and browser notifications, category switches, quiet-hours deferral, snooze/read/dismiss, linked-record cleanup and deduplication are covered by `notifications.test.ts` and `phase3-productivity.spec.ts`. Push/background delivery while the app is closed remains **Planned**. |
 | 12 | Assistant works with authorized information | Met | Server-built context honors privacy flags and returns citations; AI authorization tests in `apps/api/tests/ai.test.ts`, `ai-regression.test.ts` and `privacy.test.ts`. Phase 4 verifies disabled fallback, inline provider-failure/recovery and confirmed action persistence in `phase4-ai.spec.ts` and `actions.test.ts`. |
 | 13 | AI providers configured independently | Met | Provider catalog and adapters for OpenAI, Anthropic, OpenCode, Google, DeepSeek and custom endpoints; connection testing and routing. Phase 4 adds provider-outage 502/usage tests across chat/research/briefing and web inline failure/recovery coverage. |
-| 14 | Knowledgebase supports user-managed information and documents | Met | Knowledge items, document upload/extraction/chunking, review queue and privacy controls. |
+| 14 | Knowledgebase supports user-managed information and documents | Met | Knowledge items, document upload/extraction/chunking, review queue and privacy controls. Phase 5 adds full upload/search/reprocess/delete API tests, block-aware approval/previews, restricted-flag preservation, duplicate-click protection and document refresh merge tests; Playwright in `phase5-knowledge-reports.spec.ts`. |
 | 15 | Diary entries selectively included in intelligence | Met | Independent `aiAccessible`, `kbEligible`, `shareable` and `restricted` flags; server-side eligibility checks. |
-| 16 | Intelligence reports reference underlying sources | Met | Deterministic reports carry `SourceRef`s; AI responses include `[S#]` citations. |
+| 16 | Intelligence reports reference underlying sources | Met | Deterministic reports carry `SourceRef`s; AI responses include `[S#]` citations. Phase 5 fixes report persistence and default privacy, and verifies Markdown/HTML/DOCX exports (no duplicate titles) in `export.test.ts` and `phase5-knowledge-reports.spec.ts`. |
 | 17 | Privacy and access permissions enforced server-side | Met | Ownership checks in sync/access routes; sharing re-checks privacy and permissions; isolation tests. Organization tenancy is additive and documented in ADR 0001. |
 | 18 | Application installable as a PWA | Met | Manifest, service worker, install prompt, offline shell and update flow; PWA E2E. |
 | 19 | Interface works across desktop, tablet and mobile | Met | Responsive shell/navigation and writing layout; Phase 1 added skip link, route focus, 44px mobile nav targets, modal focus trap and reduced-motion support. Phase 6 retains a formal device matrix audit. |
@@ -46,6 +46,6 @@ Status meanings:
 - Phase 2: complete — verification evidence in `docs/phase-2-verification.md` (autosave flush, version restore, block drag/reorder, search indexing regression).
 - Phase 3: complete — verification evidence in `docs/phase-3-verification.md` (quiet hours, reminder cadence, delivery preferences, bell lifecycle, task/commitment/goal regression).
 - Phase 4: complete — verification evidence in `docs/phase-4-verification.md` (disabled/local fallback, provider outage/recovery, action confirmation once + persisted state).
-- Phase 5: document processing, knowledge approval and report exports.
+- Phase 5: complete — verification evidence in `docs/phase-5-verification.md` (document lifecycle/search, block-aware approval, report persistence and MD/HTML/DOCX exports).
 - Phase 6: responsive, accessibility and performance audit.
 - Phase 7: full CI/E2E/release verification and final acceptance evidence.

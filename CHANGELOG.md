@@ -21,6 +21,10 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Phase 5 knowledge/report regression: block-aware approval and previews with
+  idempotent approval/restricted preservation, document upload/extract/search/reprocess/
+  delete API coverage, refresh merge preserving extracted text/versions, report
+  persistence/privacy defaults and non-duplicating MD/DOCX exports.
 - Phase 4 AI regression: pure availability evaluation, disabled-AI local fallback,
   inline provider-failure/recovery, persisted confirmed/dismissed action states,
   duplicate-confirm busy guard, action ownership checks and Phase 4 API/web/E2E coverage.
@@ -52,6 +56,10 @@ All notable changes to this project are documented here. The format follows
   `contentHtml` fallback; block drag starts from a dedicated grip.
 
 ### Fixed
+- Generated reports now persist before preview and default to not AI-accessible;
+  Markdown and DOCX exports no longer duplicate the report title; approving block entries
+  creates populated items, preserves restricted flags and ignores duplicate clicks;
+  refreshing knowledge documents no longer drops cached extracted text/server versions.
 - Provider failure on the first assistant message in a new conversation now records an
   inline assistant failure (instead of only a transient toast); action confirmations
   persist across reloads and cannot be executed twice by rapid clicks.
@@ -87,6 +95,8 @@ All notable changes to this project are documented here. The format follows
   task, commitment and goal model tests and productivity Phase 3 E2E.
 - Phase 4 verification evidence (`docs/phase-4-verification.md`) plus AI availability/
   action tests, API AI-disabled/outage regression tests and Phase 4 E2E.
+- Phase 5 verification evidence (`docs/phase-5-verification.md`) plus knowledge model,
+  export, API document-lifecycle tests and Phase 5 E2E.
 - Acceptance gap matrix covering all 20 final acceptance criteria and remaining
   non-blocking product gaps.
 - Architecture ownership, security, accessibility and organization tenancy rules.

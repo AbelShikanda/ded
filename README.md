@@ -62,12 +62,13 @@ The API stores its SQLite database, uploads, and auto-generated signing secret i
   recurring reminders; an in-app bell with read, snooze and dismiss, category and
   quiet-hour preferences, optional browser notifications, and generated nudges for due
   tasks, commitments and goal target dates.
-- **Knowledgebase** — curated knowledge items, entry review queue, document upload and
-  text extraction (PDF, DOCX, XLSX, TXT/MD/CSV/JSON, HTML) with chunking, plus privacy
-  controls (`AI-accessible`, `KB-eligible`, `Shareable`, `Restricted`).
+- **Knowledgebase** — curated knowledge items, entry review queue (including block
+  content), document upload and text extraction (PDF, DOCX, XLSX, TXT/MD/CSV/JSON, HTML)
+  with chunking, reprocess/delete cleanup and privacy controls (`AI-accessible`,
+  `KB-eligible`, `Shareable`, `Restricted`).
 - **Intelligence & Reports** — deterministic insights, AI research/analysis, and
-  report generation (weekly/monthly/goal/commitments/digest/custom) exportable to
-  Markdown, HTML, DOCX or print.
+  report generation (weekly/monthly/goal/commitments/digest/custom) saved to Reports
+  and exportable to Markdown, HTML, DOCX or print without duplicate titles.
 - **Sharing** — share entries, reports, knowledge items or documents with role-based
   access, comments, revocation, and audit of shared access.
 - **AI providers** — OpenAI, DeepSeek, custom OpenAI-compatible endpoints, Anthropic,
@@ -237,12 +238,14 @@ and server-side AI features.
 pushes and pull requests. `npm run test:e2e` runs Playwright against the production
 build with an isolated API database (covering auth/diary, Phase 2 autosave/version/history,
 block reorder and search flows, Phase 3 reminders/notification bell and commitment/goal
-linking, Phase 4 AI-disabled/provider-failure/action-confirmation flows, task recurrence,
-sharing/revocation, sync conflicts, PWA installability/offline/share target, backup
-restore/sync, and automated WCAG A/AA checks with axe on login, home, diary and settings).
-Phase 2 evidence is in [`docs/phase-2-verification.md`](docs/phase-2-verification.md),
-Phase 3 in [`docs/phase-3-verification.md`](docs/phase-3-verification.md) and Phase 4 in
-[`docs/phase-4-verification.md`](docs/phase-4-verification.md).
+linking, Phase 4 AI-disabled/provider-failure/action-confirmation flows, Phase 5
+knowledge approval/document lifecycle/report export, task recurrence, sharing/revocation,
+sync conflicts, PWA installability/offline/share target, backup restore/sync, and
+automated WCAG A/AA checks with axe on login, home, diary and settings). Phase 2 evidence
+is in [`docs/phase-2-verification.md`](docs/phase-2-verification.md), Phase 3 in
+[`docs/phase-3-verification.md`](docs/phase-3-verification.md), Phase 4 in
+[`docs/phase-4-verification.md`](docs/phase-4-verification.md) and Phase 5 in
+[`docs/phase-5-verification.md`](docs/phase-5-verification.md).
 
 `.github/workflows/release.yml` runs `semantic-release` on pushes to `main` using
 Conventional Commits (`feat:` minor, `fix:` patch, `BREAKING CHANGE:` major). It

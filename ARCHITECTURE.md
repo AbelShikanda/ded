@@ -167,12 +167,26 @@ Browser (React PWA, Dexie/IndexedDB) ──HTTP /api──▶ Fastify API ──
   actions so reloads do not re-enable completed or dismissed actions.
 - Phase 4 evidence is recorded in [`docs/phase-4-verification.md`](docs/phase-4-verification.md).
 
+## Knowledge & document lifecycle
+
+- Document uploads are bounded by `MAX_UPLOAD_BYTES`, stored under the owner's upload
+  directory, extracted/chunked, and synced as `knowledge_documents` with chunks in
+  `knowledge_chunks`. Detail/reprocess/delete routes enforce ownership; delete removes
+  chunks, file rows and the stored file.
+- Knowledge approval extracts content from plain text, HTML fallback or block markdown,
+  links `sourceEntryId`, preserves restricted privacy flags, and reuses an existing item
+  for repeat/idempotent approval. Web document list merges preserve cached extracted text
+  and server versions instead of overwriting them with list metadata.
+- Phase 5 evidence is recorded in [`docs/phase-5-verification.md`](docs/phase-5-verification.md).
+
 ## Reports & Intelligence
 
 - Report generation is deterministic by default (`features/reports/generate.ts`),
-  producing markdown plus source references for the chosen period and kind.
+  producing markdown plus source references for the chosen period and kind. Generated
+  reports persist before preview and default to `aiAccessible: false`.
 - AI enhancement is optional and uses the `reportGeneration` capability with
   authorized context only.
+- Markdown/HTML/DOCX exports avoid duplicate titles and preserve source metadata.
 - Intelligence computes deterministic insights from local data and can run AI
   research/analysis sessions; results can be saved as reports.
 
@@ -182,13 +196,13 @@ Browser (React PWA, Dexie/IndexedDB) ──HTTP /api──▶ Fastify API ──
   conflicts, account changes, extraction and AI provider routing (mock provider).
 - Web: Vitest covers date/recurrence logic, formatting, deterministic report generation,
   diary/search models, notification scheduling/preferences/lifecycle, task/commitment/goal
-  models, AI availability and action execution/confirmation persistence. TypeScript strict
-  mode and ESLint cover the whole monorepo.
+  models, AI availability/action execution, knowledge approval/document merging and
+  report export fidelity. TypeScript strict mode and ESLint cover the whole monorepo.
 - Playwright E2E covers auth/diary, Phase 2 autosave/history/blocks/search, Phase 3
   notification bell and commitment/goal linking, Phase 4 AI-disabled/provider-failure/
-  action confirmation, tasks, sharing, sync conflicts, PWA offline/share target, backup
-  restore/sync and automated WCAG A/AA checks (axe-core).
-- Phase 3 evidence is recorded in [`docs/phase-3-verification.md`](docs/phase-3-verification.md)
-  and Phase 4 in [`docs/phase-4-verification.md`](docs/phase-4-verification.md).
+  action confirmation, Phase 5 knowledge approval/document lifecycle/report exports,
+  tasks, sharing, sync conflicts, PWA offline/share target, backup restore/sync and
+  automated WCAG A/AA checks (axe-core).
+- Phase evidence is recorded under `docs/phase-{3,4,5}-verification.md`.
 - CI runs lint, typecheck, API tests, web tests and full build on pushes/PRs; the
   release workflow runs semantic-release on `main` to bump/tag/publish versions.
