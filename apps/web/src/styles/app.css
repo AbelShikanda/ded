@@ -381,10 +381,13 @@ button { cursor: pointer; }
 .block-item.dragging { opacity: .45; }
 .block-item.drag-over { border-color: var(--accent); }
 .block-tools { position: absolute; right: 6px; top: 8px; display: flex; flex-direction: column; gap: 2px; opacity: .55; }
-.block-item:hover .block-tools { opacity: 1; }
+.block-item:hover .block-tools, .block-item:focus-within .block-tools { opacity: 1; }
 .block-tools button { border: none; background: transparent; color: var(--muted); padding: 2px; border-radius: 4px; display: grid; place-items: center; }
-.block-tools button:hover { background: var(--panel-3); color: var(--text); }
-.block-grip { cursor: grab; }
+.block-tools button:hover:not(:disabled) { background: var(--panel-3); color: var(--text); }
+.block-tools button:disabled { opacity: .3; cursor: not-allowed; }
+.block-grip { cursor: grab; display: grid; place-items: center; padding: 2px; border-radius: 4px; }
+.block-grip:hover { background: var(--panel-3); color: var(--text); }
+.block-grip:active { cursor: grabbing; }
 .block-input { width: 100%; background: transparent; border: none; outline: none; resize: vertical; line-height: 1.55; }
 .block-input.title { font-family: var(--font-display); font-weight: 600; color: inherit; }
 .block-input.h1 { font-size: 24px; } .block-input.h2 { font-size: 19px; } .block-input.h3 { font-size: 16px; }

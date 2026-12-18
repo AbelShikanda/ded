@@ -40,21 +40,37 @@ export function BlockEditor({ value, onChange, onUploadingChange }: { value: Dia
   const knowledge = useDataStore((s) => s.knowledge_items);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
+  const [announcement, setAnnouncement] = useState('');
   const [recording, setRecording] = useState<string | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
 
   const patch = (id: string, changes: Partial<DiaryBlock>) => onChange(value.map((b) => (b.id === id ? { ...b, ...changes } : b)));
   const remove = (id: string) => onChange(value.filter((b) => b.id !== id));
+  const clearDrag = () => { setDragIndex(null); setOverIndex(null); };
+  const announceMove = (block: DiaryBlock, position: number) => {
+    setAnnouncement(`${BLOCK_LABELS[block.type]} block moved to position ${position} of ${value.length}.`);
+  };
   const move = (index: number, dir: -1 | 1) => {
     const target = index + dir;
     if (target < 0 || target >= value.length) return;
-    const next = [...value]; [next[index], next[target]] = [next[target], next[index]]; onChange(next);
+    const next = [...value]; [next[index], next[target]] = [next[target], next[index]];
+    onChange(next);
+    announceMove(next[target], target + 1);
   };
-  const drop = (target: number) => {
-    if (dragIndex === null || dragIndex === target) { setDragIndex(null); setOverIndex(null); return; }
-    const next = [...value]; const [moved] = next.splice(dragIndex, 1); next.splice(target, 0, moved);
-    onChange(next); setDragIndex(null); setOverIndex(null);
+  const startDrag = (e: React.DragEvent, index: number) => {
+    setDragIndex(index); setOverIndex(index);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('application/x-ded-block', String(index));
+    e.dataTransfer.setData('text/plain', String(index));
+  };
+  const drop = (target: number, source?: number | null) => {
+    const from = source ?? dragIndex;
+    if (from === null || from === undefined || from === target || from < 0 || from >= value.length) { clearDrag(); return; }
+    const next = [...value]; const [moved] = next.splice(from, 1); next.splice(target, 0, moved);
+    onChange(next);
+    announceMove(moved, target + 1);
+    clearDrag();
   };
 
   const uploadInto = async (blockId: string, file: File, accept: string[], changes: (stored: { id: string; name: string; mime: string; size: number }) => Partial<DiaryBlock>, maxMb = 30) => {
@@ -107,29 +123,32 @@ export function BlockEditor({ value, onChange, onUploadingChange }: { value: Dia
     ...goals.slice(0, 40).map((g) => ({ id: g.id, label: `Goal: ${g.title}` })),
     ...knowledge.slice(0, 40).map((k) => ({ id: k.id, label: `Knowledge: ${k.title}` })),
   ];
-  if (dragIndex !== null && dragIndex < value.length && dragIndex >= 0) {
-    const b = value[dragIndex];
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    b?.id;
-  }
-
   return (
     <div className="block-editor">
+      <span className="sr-only" role="status" aria-live="polite">{announcement}</span>
       {value.map((b, i) => (
         <div
           key={b.id}
-          className={`block-item ${dragIndex === i ? 'dragging' : ''} ${overIndex === i ? 'drag-over' : ''}`}
-          draggable
-          onDragStart={(e) => { setDragIndex(i); e.dataTransfer.effectAllowed = 'move'; }}
-          onDragOver={(e) => { e.preventDefault(); setOverIndex(i); }}
-          onDrop={(e) => { e.preventDefault(); drop(i); }}
-          onDragEnd={() => { setDragIndex(null); setOverIndex(null); }}
+          className={`block-item ${dragIndex === i ? 'dragging' : ''} ${overIndex === i && dragIndex !== null ? 'drag-over' : ''}`}
+          onDragOver={(e) => {
+            if (dragIndex === null) return;
+            e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+            if (overIndex !== i) setOverIndex(i);
+          }}
+          onDrop={(e) => {
+            const raw = e.dataTransfer.getData('application/x-ded-block') || e.dataTransfer.getData('text/plain');
+            const parsed = /^\d+$/.test(raw) ? Number(raw) : null;
+            if (dragIndex === null && parsed === null) return;
+            e.preventDefault();
+            drop(i, dragIndex ?? parsed);
+          }}
+          onDragEnd={clearDrag}
         >
           <div className="block-tools">
-            <span className="block-grip" title="Drag to reorder"><GripVertical size={14} /></span>
-            <button type="button" title="Move up" onClick={() => move(i, -1)}><ChevronUp size={13} /></button>
-            <button type="button" title="Move down" onClick={() => move(i, 1)}><ChevronDown size={13} /></button>
-            <button type="button" title="Remove block" onClick={() => remove(b.id)}><X size={13} /></button>
+            <span className="block-grip" draggable title="Drag to reorder" onDragStart={(e) => startDrag(e, i)} aria-hidden="true"><GripVertical size={14} /></span>
+            <button type="button" title="Move up" aria-label={`Move ${BLOCK_LABELS[b.type]} block ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}><ChevronUp size={13} /></button>
+            <button type="button" title="Move down" aria-label={`Move ${BLOCK_LABELS[b.type]} block ${i + 1} down`} disabled={i === value.length - 1} onClick={() => move(i, 1)}><ChevronDown size={13} /></button>
+            <button type="button" title="Remove block" aria-label={`Remove ${BLOCK_LABELS[b.type]} block ${i + 1}`} onClick={() => remove(b.id)}><X size={13} /></button>
           </div>
           {b.type === 'text' && (
             <textarea className="block-input" rows={2} placeholder="Write a note…" value={b.text ?? ''} onChange={(e) => patch(b.id, { text: e.target.value })} />

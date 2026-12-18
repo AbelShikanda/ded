@@ -1,4 +1,5 @@
 import type { AppNotification, StoredCommitment, StoredDiaryDate, StoredEntry, StoredGoal, StoredKnowledgeDocument, StoredKnowledgeItem, StoredReport, StoredTask } from './db';
+import { stripHtml } from './ids';
 
 export type SearchType = 'diary' | 'entry' | 'task' | 'commitment' | 'goal' | 'knowledge' | 'document' | 'report';
 
@@ -23,6 +24,12 @@ export interface SearchSource {
   reports: StoredReport[];
 }
 
+function blockText(blocks: StoredEntry['blocks'] | undefined): string {
+  return (blocks ?? [])
+    .flatMap((b) => [b.text, b.caption, b.attribution, b.url, ...(b.items ?? []).map((i) => i.text)])
+    .filter(Boolean)
+    .join(' ');
+}
 function tokenize(q: string): string[] {
   return q.toLowerCase().split(/\s+/).map((t) => t.trim()).filter((t) => t.length > 0);
 }
@@ -60,11 +67,11 @@ export function searchAll(query: string, src: SearchSource, limit = 60): SearchR
   };
 
   for (const d of src.diary_dates) {
-    const body = [d.intention, d.journalText, d.highlights, d.accomplishments, d.outstanding, d.lessons, d.eveningReflection, ...(d.blocks ?? []).map((b) => `${b.text ?? ''} ${b.caption ?? ''} ${(b.items ?? []).map((i) => i.text).join(' ')}`)].join(' ');
+    const body = [d.intention, d.journalText || stripHtml(d.journalHtml ?? ''), d.highlights, d.accomplishments, d.outstanding, d.lessons, d.eveningReflection, ...(d.tags ?? []), blockText(d.blocks)].join(' ');
     consider({ id: d.id, type: 'diary', title: d.title || `Diary — ${d.date}`, snippet: '', date: d.date, route: `/diary/${d.date}` }, { title: `${d.title} ${d.date}`, body });
   }
   for (const e of src.entries) {
-    const body = [e.title, e.contentText, ...(e.tags ?? []), ...(e.categories ?? []), ...(e.people ?? []), e.date ?? ''].join(' ');
+    const body = [e.title, e.contentText || stripHtml(e.contentHtml ?? ''), blockText(e.blocks), ...(e.tags ?? []), ...(e.categories ?? []), ...(e.people ?? []), e.date ?? ''].join(' ');
     consider({ id: e.id, type: 'entry', title: e.title || 'Untitled entry', snippet: '', date: e.date, route: e.date ? `/diary/${e.date}?entry=${e.id}` : `/inbox?entry=${e.id}` }, { title: e.title, body });
   }
   for (const t of src.tasks) {
