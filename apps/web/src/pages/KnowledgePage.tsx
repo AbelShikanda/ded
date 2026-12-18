@@ -9,6 +9,7 @@ import { saveRecord } from '../lib/records';
 import { newId } from '../lib/ids';
 import { nowIso, db, type StoredKnowledgeItem, type StoredKnowledgeDocument, type StoredEntry } from '../lib/db';
 import { saveEntry } from '../features/diary/model';
+import { approveKnowledgeEntry, entryTextForKnowledge, mergeKnowledgeDocument } from '../features/knowledge/model';
 import { emitDataChange } from '../lib/events';
 import { Modal, ConfirmDialog, EmptyState, TagInput, PrivacyControls, toast, Markdown } from '../components/ui';
 import { ShareDialog } from '../components/ShareDialog';
@@ -77,6 +78,8 @@ export function KnowledgePage() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'approved' | 'draft'>('all');
   const [editing, setEditing] = useState<StoredKnowledgeItem | null | undefined>(undefined);
   const [deleteItem, setDeleteItem] = useState<StoredKnowledgeItem | null>(null);
+  const [approvingEntry, setApprovingEntry] = useState<Record<string, boolean>>({});
+  const approvingEntryRef = useRef<Record<string, boolean>>({});
   const [deleteDoc, setDeleteDoc] = useState<StoredKnowledgeDocument | null>(null);
   const [rejectEntry, setRejectEntry] = useState<StoredEntry | null>(null);
   const [sharing, setSharing] = useState<{ type: ShareableResourceType; id: string; title: string } | null>(null);
@@ -93,13 +96,28 @@ export function KnowledgePage() {
     setRefreshing(true);
     try {
       const { documents } = await api.knowledge.listDocuments();
-      for (const d of documents) await db.knowledge_documents.put({ ...(d as any), ownerId: user.id, serverVersion: 0 } as any);
+      for (const d of documents) {
+        const existing = await db.knowledge_documents.get(d.id) as StoredKnowledgeDocument | undefined;
+        await db.knowledge_documents.put(mergeKnowledgeDocument(existing, d as any, user.id));
+      }
       const remoteIds = new Set(documents.map((d) => d.id));
       for (const local of docs) if (!remoteIds.has(local.id) && !local.deletedAt) await db.knowledge_documents.delete(local.id);
       emitDataChange(user.id, ['knowledge_documents']);
     } catch { /* offline or local cache — keep what we have */ } finally { setRefreshing(false); }
   }, [mode, user.id, docs]);
-  useEffect(() => { if (mode === 'server') void (async () => { try { const { documents } = await api.knowledge.listDocuments(); for (const d of documents) await db.knowledge_documents.put({ ...(d as any), ownerId: user.id, serverVersion: 0 } as any); emitDataChange(user.id, ['knowledge_documents']); } catch { /* ignore */ } })(); }, [mode, user.id]);
+  useEffect(() => {
+    if (mode !== 'server') return;
+    void (async () => {
+      try {
+        const { documents } = await api.knowledge.listDocuments();
+        for (const d of documents) {
+          const existing = await db.knowledge_documents.get(d.id) as StoredKnowledgeDocument | undefined;
+          await db.knowledge_documents.put(mergeKnowledgeDocument(existing, d as any, user.id));
+        }
+        emitDataChange(user.id, ['knowledge_documents']);
+      } catch { /* ignore */ }
+    })();
+  }, [mode, user.id]);
 
   useEffect(() => {
     const itemId = searchParams.get('item'); const docId = searchParams.get('document');
@@ -118,11 +136,18 @@ export function KnowledgePage() {
   }, [docs, search]);
 
   const approveEntry = async (e: StoredEntry) => {
-    const now = nowIso();
-    const item: KnowledgeItem = { id: newId('kni'), createdAt: now, updatedAt: now, deletedAt: null, type: 'note', title: e.title || `Note from ${e.date ?? 'Inbox'}`, content: e.contentText || '', tags: e.tags ?? [], category: e.categories?.[0] ?? 'General', sourceEntryId: e.id, status: 'approved', privacy: { ...DEFAULT_PRIVACY, ...e.privacy, kbEligible: true, restricted: false }, metadata: { sourceDate: e.date } };
-    await saveRecord('knowledge_items', item as any, user.id);
-    await saveEntry(user.id, { id: e.id, date: e.date, knowledgeStatus: 'approved' });
-    toast('Entry approved and added to the Knowledgebase.', 'success');
+    if (approvingEntryRef.current[e.id]) return;
+    approvingEntryRef.current[e.id] = true;
+    setApprovingEntry((a) => ({ ...a, [e.id]: true }));
+    try {
+      const { created } = await approveKnowledgeEntry(user.id, e);
+      toast(created ? 'Entry approved and added to the Knowledgebase.' : 'Entry was already in the Knowledgebase.', 'success');
+    } catch (err: any) {
+      toast(err?.message ?? 'Could not approve entry.', 'danger');
+    } finally {
+      delete approvingEntryRef.current[e.id];
+      setApprovingEntry((a) => { const next = { ...a }; delete next[e.id]; return next; });
+    }
   };
   const confirmRejectEntry = async () => { const e = rejectEntry; setRejectEntry(null); if (!e) return; await saveEntry(user.id, { id: e.id, date: e.date, knowledgeStatus: 'rejected' }); toast('Entry rejected — not added to Knowledgebase.', 'info'); };
   const setItemStatus = async (k: StoredKnowledgeItem, status: 'approved' | 'draft') => { await saveRecord('knowledge_items', { ...k, status, privacy: status === 'approved' ? { ...k.privacy } : { ...k.privacy } } as any, user.id); toast(status === 'approved' ? 'Knowledge item approved.' : 'Moved back to draft.', 'success'); };
@@ -138,15 +163,22 @@ export function KnowledgePage() {
     setUploading(true);
     try {
       const res = await api.knowledge.uploadDocument(pendingFile, { title: upTitle.trim() || pendingFile.name, category: upCategory.trim() || 'General', tags: upTags, privacy: upPrivacy });
-      await db.knowledge_documents.put({ ...(res.document as any), ownerId: user.id, serverVersion: 0 } as any);
+      const existing = await db.knowledge_documents.get(res.document.id) as StoredKnowledgeDocument | undefined;
+      await db.knowledge_documents.put(mergeKnowledgeDocument(existing, res.document as any, user.id, res.version));
       emitDataChange(user.id, ['knowledge_documents']);
       toast('Document uploaded and processed.', 'success'); setPendingFile(null);
     } catch (e: any) { toast(e instanceof ApiError ? e.message : 'Upload failed.', 'danger'); } finally { setUploading(false); if (fileRef.current) fileRef.current.value = ''; }
   };
   const reprocessDoc = async (d: StoredKnowledgeDocument) => {
     setLoadingDoc(d.id);
-    try { await api.knowledge.reprocessDocument(d.id); await refreshDocs(); toast('Reprocessing started.', 'info'); }
-    catch (e: any) { toast(e instanceof ApiError ? e.message : 'Could not reprocess document.', 'danger'); } finally { setLoadingDoc(null); }
+    try {
+      const result = await api.knowledge.reprocessDocument(d.id);
+      const detail = await api.knowledge.getDocument(d.id);
+      const existing = await db.knowledge_documents.get(d.id) as StoredKnowledgeDocument | undefined;
+      await db.knowledge_documents.put(mergeKnowledgeDocument(existing, detail.document as any, user.id));
+      emitDataChange(user.id, ['knowledge_documents']);
+      toast(result.processingStatus === 'ready' ? 'Document reprocessed.' : 'Reprocessing failed — see document details.', result.processingStatus === 'ready' ? 'success' : 'warning');
+    } catch (e: any) { toast(e instanceof ApiError ? e.message : 'Could not reprocess document.', 'danger'); } finally { setLoadingDoc(null); }
   };
   const openDoc = async (d: StoredKnowledgeDocument) => {
     if (mode !== 'server') { setViewingDoc({ doc: d, chunks: [], text: d.extractedText || '' }); return; }
@@ -160,6 +192,10 @@ export function KnowledgePage() {
     await db.knowledge_documents.delete(d.id); emitDataChange(user.id, ['knowledge_documents']); toast('Document deleted.', 'info');
   };
   const statusPill = (d: StoredKnowledgeDocument) => d.processingStatus === 'ready' ? <span className="pill accent"><CheckCircle2 size={10} /> Ready</span> : d.processingStatus === 'failed' ? <span className="pill danger"><AlertTriangle size={10} /> Failed</span> : d.processingStatus === 'processing' ? <span className="pill warn"><Loader2 size={10} className="spin" /> Processing</span> : <span className="pill warn"><Clock size={10} /> Pending</span>;
+  const knowledgePreview = (e: StoredEntry) => {
+    const text = entryTextForKnowledge(e);
+    return text.length > 260 ? `${text.slice(0, 260)}…` : text;
+  };
 
   const tabBtn = (key: typeof tab, label: string, icon: JSX.Element, count?: number) => <button className={`tab ${tab === key ? 'active' : ''}`} onClick={() => setTab(key)}>{icon} {label}{count !== undefined && <span className="pill" style={{ marginLeft: 4 }}>{count}</span>}</button>;
 
@@ -243,9 +279,9 @@ export function KnowledgePage() {
                     <div className="grow" style={{ minWidth: 0 }}>
                       <div className="row wrap" style={{ gap: 5, marginBottom: 4 }}><span className="pill warn">Pending review</span>{e.date && <span className="pill">{e.date}</span>}{e.archived && <span className="pill">Archived</span>}</div>
                       <div style={{ fontWeight: 600 }}>{e.title || 'Untitled entry'}</div>
-                      <div className="small muted" style={{ marginTop: 4 }}>{(e.contentText || '').slice(0, 260)}{(e.contentText || '').length > 260 ? '…' : ''}</div>
+                      <div className="small muted" style={{ marginTop: 4 }}>{knowledgePreview(e)}</div>
                     </div>
-                    <div className="row" style={{ gap: 5 }}><button className="btn btn-sm btn-primary" onClick={() => void approveEntry(e)}><CheckCircle2 size={13} /> Approve</button><button className="btn btn-sm" onClick={() => setRejectEntry(e)}><XCircle size={13} /> Reject</button></div>
+                    <div className="row" style={{ gap: 5 }}><button className="btn btn-sm btn-primary" disabled={Boolean(approvingEntry[e.id])} onClick={() => void approveEntry(e)}><CheckCircle2 size={13} /> {approvingEntry[e.id] ? 'Approving…' : 'Approve'}</button><button className="btn btn-sm" disabled={Boolean(approvingEntry[e.id])} onClick={() => setRejectEntry(e)}><XCircle size={13} /> Reject</button></div>
                   </div>
                 </div>
               ))}</div>
