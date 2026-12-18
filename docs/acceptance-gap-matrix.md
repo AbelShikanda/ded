@@ -29,7 +29,7 @@ Status meanings:
 | 17 | Privacy and access permissions enforced server-side | Met | Ownership checks in sync/access routes; sharing re-checks privacy and permissions; isolation tests. Organization tenancy is additive and documented in ADR 0001. |
 | 18 | Application installable as a PWA | Met | Manifest, service worker, install prompt, offline shell and update flow; PWA E2E. |
 | 19 | Interface works across desktop, tablet and mobile | Met | Responsive shell/navigation and writing layout. Phase 6 audited desktop (1280×800), tablet (820×1180) and mobile (360×780) routes for axe WCAG A/AA, overflow, 44px targets, modal/menu fit and reduced motion; all five themes pass core-view axe checks. Evidence in `docs/phase-6-verification.md` and `phase6-responsive-a11y.spec.ts`. |
-| 20 | Semantic versioning and automated GitHub deployment work | Met | Shared `APP_VERSION`, semantic-release, changelog, CI and GitHub Pages deployment verified in Actions. |
+| 20 | Semantic versioning and automated GitHub deployment work | Met | Shared `APP_VERSION`, semantic-release, changelog, CI and GitHub Pages deployment verified in Actions. Phase 7 adds Playwright E2E to CI/release workflows, validates workflow YAML and aligns versions to 1.0.0. |
 
 ## Material gaps not blocking 1.0.0 acceptance
 
@@ -40,7 +40,7 @@ Status meanings:
 5. **External web research** — intelligence uses only user-authorized records.
 6. **Generated PDF** — reports support print-to-PDF, DOCX, Markdown and HTML; direct PDF generation is planned.
 
-## Next verification gates
+## Verification gates
 
 - Phase 1: complete — verification evidence in `docs/phase-1-verification.md` (organization migration, tenant seams, auth/security/accessibility/PWA/account audits).
 - Phase 2: complete — verification evidence in `docs/phase-2-verification.md` (autosave flush, version restore, block drag/reorder, search indexing regression).
@@ -48,4 +48,8 @@ Status meanings:
 - Phase 4: complete — verification evidence in `docs/phase-4-verification.md` (disabled/local fallback, provider outage/recovery, action confirmation once + persisted state).
 - Phase 5: complete — verification evidence in `docs/phase-5-verification.md` (document lifecycle/search, block-aware approval, report persistence and MD/HTML/DOCX exports).
 - Phase 6: complete — verification evidence in `docs/phase-6-verification.md` (desktop/tablet/mobile matrix, five-theme axe checks, contrast/label fixes, bundle budgets and lazy-route verification).
-- Phase 7: full CI/E2E/release verification and final acceptance evidence.
+- Phase 7: complete — final verification and acceptance evidence in `docs/phase-7-verification.md` (typecheck/lint/API+web unit/build, 24/24 E2E, CI/release/workflow/version checks).
+
+## Final acceptance status
+
+All 20 criteria are verified for the 1.0.0 scope: **19 Met**, **1 Partial (#11 Notifications)** because push/background delivery while the app is closed remains Planned. The six material post-1.0.0 gaps listed above are documented and non-blocking. See `docs/phase-7-verification.md`.

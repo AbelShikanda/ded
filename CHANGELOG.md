@@ -21,6 +21,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Phase 7 final verification: CI/release workflows now install Playwright Chromium and
+  run the full E2E suite before release; final acceptance evidence (`docs/phase-7-verification.md`)
+  records 24/24 E2E, 36 API tests, 68 web tests and workflow/version validation.
 - Phase 6 responsive/accessibility/performance audit: all-route desktop+mobile axe/
   overflow coverage, tablet and five-theme checks, 44px nav, modal/menu fit and
   reduced-motion assertions, production JS/CSS budgets and lazy-route chunk checks.
@@ -105,6 +108,7 @@ All notable changes to this project are documented here. The format follows
   export, API document-lifecycle tests and Phase 5 E2E.
 - Phase 6 verification evidence (`docs/phase-6-verification.md`) with device/theme
   matrix, performance budgets and Phase 6 E2E.
+- Phase 7 final acceptance/CI/release verification (`docs/phase-7-verification.md`).
 - Acceptance gap matrix covering all 20 final acceptance criteria and remaining
   non-blocking product gaps.
 - Architecture ownership, security, accessibility and organization tenancy rules.

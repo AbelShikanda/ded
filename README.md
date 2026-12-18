@@ -238,8 +238,8 @@ and server-side AI features.
 
 ## CI, E2E and semantic versioning
 
-`.github/workflows/ci.yml` runs lint, typecheck, API/web tests and the full build on
-pushes and pull requests. `npm run test:e2e` runs Playwright against the production
+`.github/workflows/ci.yml` runs lint, typecheck, API/web tests, the full build, installs
+Playwright Chromium and runs the full E2E suite on pushes and pull requests. `npm run test:e2e` runs Playwright against the production
 build with an isolated API database (covering auth/diary, Phase 2 autosave/version/history,
 block reorder and search flows, Phase 3 reminders/notification bell and commitment/goal
 linking, Phase 4 AI-disabled/provider-failure/action-confirmation flows, Phase 5
@@ -250,11 +250,13 @@ automated WCAG A/AA checks with axe on login, home, diary and settings). Phase 2
 is in [`docs/phase-2-verification.md`](docs/phase-2-verification.md), Phase 3 in
 [`docs/phase-3-verification.md`](docs/phase-3-verification.md), Phase 4 in
 [`docs/phase-4-verification.md`](docs/phase-4-verification.md), Phase 5 in
-[`docs/phase-5-verification.md`](docs/phase-5-verification.md) and Phase 6 in
-[`docs/phase-6-verification.md`](docs/phase-6-verification.md).
+[`docs/phase-5-verification.md`](docs/phase-5-verification.md), Phase 6 in
+[`docs/phase-6-verification.md`](docs/phase-6-verification.md) and final acceptance in
+[`docs/phase-7-verification.md`](docs/phase-7-verification.md) (24/24 E2E, 36 API tests,
+68 web tests, CI/release workflow verification).
 
-`.github/workflows/release.yml` runs `semantic-release` on pushes to `main` using
-Conventional Commits (`feat:` minor, `fix:` patch, `BREAKING CHANGE:` major). It
+`.github/workflows/release.yml` runs typecheck, lint, unit tests, build and the Playwright
+E2E suite before running `semantic-release` on pushes to `main` using Conventional Commits (`feat:` minor, `fix:` patch, `BREAKING CHANGE:` major). It
 updates `CHANGELOG.md`, syncs all workspace versions and `APP_VERSION` via
 `scripts/set-version.mjs`, commits the release, tags `vX.Y.Z`, creates the GitHub
 Release and triggers the Pages workflow for the tag. The initial baseline is tagged

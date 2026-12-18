@@ -209,6 +209,8 @@ Browser (React PWA, Dexie/IndexedDB) ──HTTP /api──▶ Fastify API ──
   Phase 6 desktop/tablet/mobile-theme axe and bundle/lazy-route performance budgets,
   tasks, sharing, sync conflicts, PWA offline/share target, backup restore/sync and
   automated WCAG A/AA checks (axe-core).
-- Phase evidence is recorded under `docs/phase-{3,4,5,6}-verification.md`.
-- CI runs lint, typecheck, API tests, web tests and full build on pushes/PRs; the
-  release workflow runs semantic-release on `main` to bump/tag/publish versions.
+- Phase evidence is recorded under `docs/phase-{3,4,5,6}-verification.md`; final
+  acceptance and CI/release verification are in `docs/phase-7-verification.md`.
+- CI runs lint, typecheck, API tests, web tests, full build and Playwright Chromium E2E
+  on pushes/PRs; the release workflow runs semantic-release on `main` to bump/tag/publish
+  versions.
