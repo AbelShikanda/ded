@@ -1,3 +1,17 @@
+## [1.1.0](https://github.com/AbelShikanda/ded/compare/v1.0.0...v1.1.0) (2026-12-18)
+
+### Features
+
+* **api:** add organization-ready tenancy ([7313310](https://github.com/AbelShikanda/ded/commit/7313310f1b2af43b161aff45ced4da16d6efaeb3))
+* **web:** refine block reordering and search indexing ([0ec08a1](https://github.com/AbelShikanda/ded/commit/0ec08a1d315d8332364545f22aa02b12649aac38))
+
+### Bug Fixes
+
+* **api:** add no-store and hardening response headers ([d677180](https://github.com/AbelShikanda/ded/commit/d67718032ca01bb516c8af45373709a528075e33))
+* **security:** add CSP and HSTS deployment headers ([dea48dc](https://github.com/AbelShikanda/ded/commit/dea48dc9592f45c1923ddb2187f0bad95856577c))
+* **web:** harden diary autosave and version restore ([2e12957](https://github.com/AbelShikanda/ded/commit/2e129579d7ba96d2aa34c45f13b9850c7469b311))
+* **web:** improve navigation and accessibility ([825cedd](https://github.com/AbelShikanda/ded/commit/825ceddca4f638cb7b2d35b1b249cefb7f542210))
+
 # Changelog
 
 All notable changes to this project are documented here. The format follows
