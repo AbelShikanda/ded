@@ -75,11 +75,17 @@ export async function buildApp(ctx: AppContext): Promise<FastifyInstance> {
     reply.code(404).send({ error: { code: 'not_found', message: `Route not found: ${req.method} ${req.url}` } });
   });
 
-  app.addHook('onSend', async (_req, reply, payload) => {
+  app.addHook('onSend', async (req, reply, payload) => {
     reply.header('X-Content-Type-Options', 'nosniff');
     reply.header('X-Frame-Options', 'DENY');
     reply.header('Referrer-Policy', 'no-referrer');
     reply.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    reply.header('Cross-Origin-Resource-Policy', 'same-origin');
+    reply.header('X-Permitted-Cross-Domain-Policies', 'none');
+    if (req.url.startsWith('/api/') && !reply.hasHeader('cache-control')) {
+      reply.header('Cache-Control', 'no-store');
+      reply.header('Pragma', 'no-cache');
+    }
     return payload;
   });
 
