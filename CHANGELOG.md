@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Phase 2 diary editing regression: serialized autosave queues with unmount/visibility
+  flush, Saving/Unsaved/Saved status, version snapshot preview/restore E2E, accessible
+  block reorder controls with live announcements and Phase 2 Playwright coverage.
 - Additive `003_organizations` migration: organizations, memberships, hashed/expiring
   invitations, plans, single-owner user/organization subscriptions and per-owner usage
   counters. Personal entity tables remain owned only by `user_id`.
@@ -24,6 +27,15 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 - API responses default to `Cache-Control: no-store` while preserving explicit private
   cache policy for file downloads.
+- Local search now indexes block text/items/captions/links, diary tags and legacy
+  `contentHtml` fallback; block drag starts from a dedicated grip.
+
+### Fixed
+- Reopened diary pages and entries now display saved rich-text HTML on initial mount.
+- Autosave no longer loses sub-debounce edits on navigation/unmount, clears newer dirty
+  state from stale saves, or races entry deletion; switching diary dates closes the
+  entry editor instead of moving a draft to another date.
+- Restoring an entry version resets editor dirty/saved state and syncs the restored body.
 
 ### Security
 - nginx adds Content-Security-Policy, COOP, CORP, cross-domain policy and server-token
@@ -38,6 +50,8 @@ All notable changes to this project are documented here. The format follows
 - Security review with residual risks and a staged at-rest encryption plan
   (`docs/security-review.md`).
 - Phase 1 verification evidence (`docs/phase-1-verification.md`).
+- Phase 2 verification evidence (`docs/phase-2-verification.md`) plus search/model
+  regression tests (`search.test.ts`, `model.test.ts`) and diary Phase 2 E2E.
 - Acceptance gap matrix covering all 20 final acceptance criteria and remaining
   non-blocking product gaps.
 - Architecture ownership, security, accessibility and organization tenancy rules.

@@ -124,6 +124,19 @@ Browser (React PWA, Dexie/IndexedDB) ──HTTP /api──▶ Fastify API ──
 - Automated WCAG A/AA checks (axe) run in Playwright on login, home, diary and settings.
   Phase 1 evidence is recorded in [`docs/phase-1-verification.md`](docs/phase-1-verification.md).
 
+## Diary editing, autosave and history
+
+- `DiaryPage` and `EntryEditor` serialize IndexedDB writes through a promise queue,
+  track edit revisions so in-flight saves cannot clear newer dirty state, and flush
+  pending edits on close, unmount, `pagehide`, `beforeunload` and hidden visibility.
+- `RichTextEditor` hydrates its initial HTML on mount; entry deletion waits for queued
+  saves so an autosave cannot resurrect a deleted record.
+- `entry_versions` snapshots are deduplicated, restore snapshots current content before
+  rolling back, and restore updates the editor's dirty/saved state.
+- `BlockEditor` starts drag only from its grip, keeps labeled move buttons for keyboard
+  users and announces reorder actions; local search indexes block content and diary tags.
+- Phase 2 evidence is recorded in [`docs/phase-2-verification.md`](docs/phase-2-verification.md).
+
 ## Knowledge extraction
 
 - Uploads are limited by `MAX_UPLOAD_BYTES` and processed asynchronously: PDF (unpdf),

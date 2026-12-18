@@ -46,9 +46,12 @@ The API stores its SQLite database, uploads, and auto-generated signing secret i
 
 - **Diary** — daily pages with intention, highlights, accomplishments, lessons,
   outstanding items, evening reflection, mood/rating, journal blocks, rich text,
-  templates, attachments, archive, history.
+  templates, attachments, archive, history. Debounced autosave is serialized and flushes
+  when you close, navigate or background the app; entry versions can be previewed and
+  restored; blocks can be reordered by drag handle or keyboard with live announcements.
 - **Inbox & Search** — undated captures to file later; local full-text search across
-  diary, entries, tasks, commitments, goals, knowledge, documents and reports.
+  diary pages and tags, entries and block content, tasks, commitments, goals, knowledge,
+  documents and reports.
 - **Calendar** — month/week/year views combining diary pages, entries, tasks,
   commitments, goals and reminders.
 - **Tasks, Commitments, Goals** — list/board views, priorities, due dates, recurrence,
@@ -224,9 +227,11 @@ and server-side AI features.
 
 `.github/workflows/ci.yml` runs lint, typecheck, API/web tests and the full build on
 pushes and pull requests. `npm run test:e2e` runs Playwright against the production
-build with an isolated API database (covering auth/diary, tasks recurrence,
-sharing/revocation, sync conflicts, PWA installability/offline/share target, backup
-restore/sync, and automated WCAG A/AA checks with axe on login, home, diary and settings).
+build with an isolated API database (covering auth/diary, Phase 2 autosave/version/history,
+block reorder and search flows, task recurrence, sharing/revocation, sync conflicts, PWA
+installability/offline/share target, backup restore/sync, and automated WCAG A/AA checks
+with axe on login, home, diary and settings). Phase 2 evidence is in
+[`docs/phase-2-verification.md`](docs/phase-2-verification.md).
 
 `.github/workflows/release.yml` runs `semantic-release` on pushes to `main` using
 Conventional Commits (`feat:` minor, `fix:` patch, `BREAKING CHANGE:` major). It

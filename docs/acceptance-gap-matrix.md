@@ -12,9 +12,9 @@ Status meanings:
 | --- | --- | --- | --- |
 | 1 | Users register and access independent personal diaries | Met | Registration/login/session tests in `apps/api/tests/auth.test.ts`; all personal rows scoped by `user_id`. |
 | 2 | Authentication and diary unlocking work | Met | Email verification, password reset, password change, TOTP MFA, recovery codes, PIN set/verify/change/remove, auto-lock and session revocation are implemented and covered by `apps/api/tests/auth.test.ts`. PIN/WebAuthn decision: ADR 0002. WebAuthn/biometric unlock is **Planned**. |
-| 3 | Continuous journals and multiple entries per date | Met | `diary_dates` holds one journal per date; `diary_entries` holds independent entries with optional date/time. E2E in `apps/web/e2e/auth-diary.spec.ts`. |
-| 4 | Rich text and flexible content blocks | Met | `RichTextEditor`, `BlockEditor`, block schema in `packages/shared/src/entities.ts`; drag-and-drop refinement remains a Phase 2 task. |
-| 5 | Entries can be created and edited offline | Met | Dexie-first writes and outbox; PWA/offline E2E in `apps/web/e2e/pwa.spec.ts` and `sync-conflict.spec.ts`. |
+| 3 | Continuous journals and multiple entries per date | Met | `diary_dates` holds one journal per date; `diary_entries` holds independent entries with optional date/time. Autosave flush and version restore covered in `apps/web/e2e/phase2-diary.spec.ts`; base create/sync E2E in `apps/web/e2e/auth-diary.spec.ts`. |
+| 4 | Rich text and flexible content blocks | Met | `RichTextEditor`, `BlockEditor`, block schema in `packages/shared/src/entities.ts`; Phase 2 added initial rich-text hydration, grip-only drag-and-drop, labeled keyboard reorder controls with live announcements, and block-content search indexing. Covered in `phase2-diary.spec.ts`, `search.test.ts` and `model.test.ts`. |
+| 5 | Entries can be created and edited offline | Met | Dexie-first writes and outbox; diary/entry autosave queues writes and flushes on leave; PWA/offline E2E in `apps/web/e2e/pwa.spec.ts` and `sync-conflict.spec.ts`, plus Phase 2 autosave E2E. |
 | 6 | Sync preserves records and handles conflicts | Met | Cursor pull, optimistic versions, conflict detection and explicit resolution; API and E2E tests. |
 | 7 | Daily, weekly, monthly and annual views | Met | `apps/web/src/pages/CalendarPage.tsx` implements all four views with navigation and activity indicators. |
 | 8 | Undated entries can be assigned to dates | Met | Entry Inbox and date assignment flow in `apps/web/src/pages/InboxPage.tsx`; covered by diary E2E. |
@@ -43,7 +43,7 @@ Status meanings:
 ## Next verification gates
 
 - Phase 1: complete — verification evidence in `docs/phase-1-verification.md` (organization migration, tenant seams, auth/security/accessibility/PWA/account audits).
-- Phase 2: diary editor, autosave, version history and search regression.
+- Phase 2: complete — verification evidence in `docs/phase-2-verification.md` (autosave flush, version restore, block drag/reorder, search indexing regression).
 - Phase 3: notifications and productivity regression.
 - Phase 4: AI disabled/provider-failure/action-confirmation regression.
 - Phase 5: document processing, knowledge approval and report exports.
