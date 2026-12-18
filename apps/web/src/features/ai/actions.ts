@@ -5,7 +5,7 @@ import { newId } from '../../lib/ids';
 import { nowIso, db } from '../../lib/db';
 import { isValidDateStr, todayStr, addDays } from '../../lib/dates';
 import { generateReportContent, type ReportData, type ReportKind } from '../reports/generate';
-import type { StoredCommitment, StoredDiaryDate, StoredEntry, StoredGoal, StoredKnowledgeItem, StoredTask } from '../../lib/db';
+import type { StoredAIMessage, StoredCommitment, StoredDiaryDate, StoredEntry, StoredGoal, StoredKnowledgeItem, StoredTask } from '../../lib/db';
 
 function str(v: unknown, fallback = ''): string { return typeof v === 'string' ? v.trim() : fallback; }
 function isDate(v: unknown): v is string { return typeof v === 'string' && isValidDateStr(v); }
@@ -44,11 +44,16 @@ export async function executeProposedAction(ownerId: string, action: ProposedAct
       const title = str(p.title) || action.summary || 'New task';
       const dueDate = isDate(p.dueDate) ? p.dueDate : null;
       const priority = ['low', 'medium', 'high', 'urgent'].includes(p.priority) ? p.priority : 'medium';
+      let goalId = str(p.goalId) || null;
+      if (goalId) {
+        const goal = await db.goals.get(goalId) as StoredGoal | undefined;
+        if (!goal || goal.ownerId !== ownerId || goal.deletedAt) goalId = null;
+      }
       const task = {
         id: newId('tsk'), createdAt: now, updatedAt: now, deletedAt: null,
         title, description: str(p.description), dueDate, dueTime: /^\d{2}:\d{2}$/.test(str(p.dueTime)) ? str(p.dueTime) : null,
         priority, status: 'not_started', category: str(p.category, 'General'), tags: Array.isArray(p.tags) ? p.tags.map(String) : [],
-        subtasks: [], attachments: [], entryId: null, goalId: str(p.goalId) || null, recurrence: null, completedAt: null,
+        subtasks: [], attachments: [], entryId: null, goalId, recurrence: null, completedAt: null,
         history: [{ at: now, action: 'created', detail: 'Created from a confirmed assistant suggestion' }],
       };
       await saveRecord('tasks', task as any, ownerId);
@@ -112,7 +117,7 @@ export async function executeProposedAction(ownerId: string, action: ProposedAct
     }
     case 'search_records': {
       const q = str(p.query) || str(p.q);
-      if (q) window.dispatchEvent(new CustomEvent('ded:search', { detail: { q } }));
+      if (q && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('ded:search', { detail: { q } }));
       return q ? `Searching for “${q}”.` : 'No search query was provided.';
     }
     default:
@@ -153,4 +158,17 @@ async function applyGoalUpdate(goal: StoredGoal, p: Record<string, any>, ownerId
     return `Goal “${goal.title}” updated${updateText ? ': ' + updateText.slice(0, 80) : ''}.`;
   }
   return 'No supported goal changes were included in this action.';
+}
+
+export interface ActionStatePatch {
+  status: NonNullable<ProposedAction['status']>;
+  result?: string;
+}
+
+export async function updateMessageActionState(ownerId: string, messageId: string, actionId: string, patch: ActionStatePatch): Promise<void> {
+  const message = await db.ai_messages.get(messageId) as StoredAIMessage | undefined;
+  if (!message || message.ownerId !== ownerId || message.deletedAt) return;
+  if (!(message.actions ?? []).some((a) => a.id === actionId)) return;
+  const actions = (message.actions ?? []).map((a) => (a.id === actionId ? { ...a, ...patch } : a));
+  await saveRecord('ai_messages', { id: message.id, actions } as any, ownerId);
 }

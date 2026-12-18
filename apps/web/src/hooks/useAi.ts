@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { AICapabilityFlags } from '@ded/shared';
 import { api, type AIStatus } from '../api/client';
 import { useAuthStore } from '../state/auth';
+import { evaluateAiAvailability } from '../features/ai/availability';
 
 export interface AiHook {
   mode: 'server' | 'local';
@@ -34,14 +35,8 @@ export function useAiStatus(): AiHook {
     return () => window.removeEventListener('ded:ai-changed', onChange);
   }, [userId, refresh]);
 
-  let reason: string | null = null;
-  if (mode === 'local') reason = 'AI features require the API server. In local demo mode your diary stays on this device and no AI provider is called.';
-  else if (!prefs.enabled) reason = 'AI is switched off in Settings → AI & Privacy.';
-  else if (status && !status.enabled) reason = 'AI record access is disabled in Settings → AI & Privacy.';
-  else if (status && !status.configured) reason = 'No AI provider is configured yet. Add one in Settings → AI & Privacy.';
-  else if (status && (!status.primaryProviderId)) reason = 'No primary AI provider is selected. Configure one in Settings → AI & Privacy.';
-
-  return { mode, status, loading, refresh, available: mode === 'server' && Boolean(status?.configured) && Boolean(status?.primaryProviderId) && prefs.enabled && Boolean(status?.enabled), reason };
+  const availability = evaluateAiAvailability(mode, prefs, status, loading);
+  return { mode, status, loading, refresh, ...availability };
 }
 
 export function capabilityOn(prefs: { capabilities: AICapabilityFlags }, info: AIStatus | null, cap: keyof AICapabilityFlags): boolean {

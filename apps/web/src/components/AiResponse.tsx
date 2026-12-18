@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ProposedAction, SourceRef } from '@ded/shared';
 import { Check, X, Sparkles, BookOpen } from 'lucide-react';
 import { Markdown, toast } from './ui';
 import { useAuthStore } from '../state/auth';
-import { executeProposedAction } from '../features/ai/actions';
+import { executeProposedAction, type ActionStatePatch } from '../features/ai/actions';
 
 export interface AiContent { content: string; sources?: SourceRef[]; actions?: ProposedAction[]; provider?: string; model?: string; }
 
@@ -21,15 +21,47 @@ export function SourcesList({ sources }: { sources?: SourceRef[] }) {
   );
 }
 
-export function ActionCards({ actions }: { actions?: ProposedAction[] }) {
+export type ActionChangeHandler = (actionId: string, patch: ActionStatePatch) => void | Promise<void>;
+
+export function ActionCards({ actions, onActionChange }: { actions?: ProposedAction[]; onActionChange?: ActionChangeHandler }) {
   const ownerId = useAuthStore((s) => s.user?.id ?? null);
-  const [states, setStates] = useState<Record<string, { status: 'pending' | 'confirmed' | 'dismissed' | 'failed'; result?: string }>>({});
+  const [states, setStates] = useState<Record<string, ActionStatePatch>>({});
+  const [busy, setBusy] = useState<Record<string, boolean>>({});
+  const busyRef = useRef<Record<string, boolean>>({});
   if (!actions?.length) return null;
+
+  const settle = (a: ProposedAction, patch: ActionStatePatch) => {
+    setStates((s) => ({ ...s, [a.id]: patch }));
+    void Promise.resolve(onActionChange?.(a.id, patch)).catch(() => {});
+  };
+  const confirm = async (a: ProposedAction) => {
+    if (!ownerId || busyRef.current[a.id]) return;
+    busyRef.current[a.id] = true;
+    setBusy((b) => ({ ...b, [a.id]: true }));
+    try {
+      const result = await executeProposedAction(ownerId, a);
+      settle(a, { status: 'confirmed', result });
+      toast(result, 'success');
+    } catch (err: any) {
+      const result = err?.message ?? 'Action failed';
+      settle(a, { status: 'failed', result });
+      toast(result, 'error');
+    } finally {
+      delete busyRef.current[a.id];
+      setBusy((b) => { const next = { ...b }; delete next[a.id]; return next; });
+    }
+  };
+  const dismiss = (a: ProposedAction) => {
+    if (busyRef.current[a.id]) return;
+    settle(a, { status: 'dismissed', result: 'Dismissed — no changes were made.' });
+  };
+
   return (
     <div>
       {actions.map((a) => {
         const st = states[a.id]?.status ?? a.status ?? 'pending';
         const result = states[a.id]?.result ?? a.result;
+        const working = Boolean(busy[a.id]);
         return (
           <div key={a.id} className={`action-card ${st === 'confirmed' ? 'done' : st === 'dismissed' || st === 'failed' ? 'dismissed' : ''}`}>
             <Sparkles size={15} style={{ marginTop: 2, color: 'var(--accent)', flex: '0 0 15px' }} />
@@ -42,19 +74,8 @@ export function ActionCards({ actions }: { actions?: ProposedAction[] }) {
               {result && <div className="small" style={{ marginTop: 6 }}>{result}</div>}
               {st === 'pending' && (
                 <div className="row" style={{ marginTop: 8 }}>
-                  <button className="btn btn-primary btn-sm" disabled={!ownerId} onClick={async () => {
-                    if (!ownerId) return;
-                    try {
-                      const msg = await executeProposedAction(ownerId, a);
-                      setStates((s) => ({ ...s, [a.id]: { status: 'confirmed', result: msg } }));
-                      toast(msg, 'success');
-                    } catch (err: any) {
-                      const msg = err?.message ?? 'Action failed';
-                      setStates((s) => ({ ...s, [a.id]: { status: 'failed', result: msg } }));
-                      toast(msg, 'error');
-                    }
-                  }}><Check size={13} /> Confirm</button>
-                  <button className="btn btn-sm" onClick={() => setStates((s) => ({ ...s, [a.id]: { status: 'dismissed' } }))}><X size={13} /> Dismiss</button>
+                  <button className="btn btn-primary btn-sm" disabled={!ownerId || working} onClick={() => void confirm(a)}><Check size={13} /> {working ? 'Confirming…' : 'Confirm'}</button>
+                  <button className="btn btn-sm" disabled={working} onClick={() => dismiss(a)}><X size={13} /> Dismiss</button>
                 </div>
               )}
             </div>
@@ -65,7 +86,7 @@ export function ActionCards({ actions }: { actions?: ProposedAction[] }) {
   );
 }
 
-export function AiResponse({ response, answerLabel = 'Assistant' }: { response: AiContent; answerLabel?: string }) {
+export function AiResponse({ response, answerLabel = 'Assistant', onActionChange }: { response: AiContent; answerLabel?: string; onActionChange?: ActionChangeHandler }) {
   return (
     <div className="msg assistant">
       <div className="msg-avatar">D</div>
@@ -76,7 +97,7 @@ export function AiResponse({ response, answerLabel = 'Assistant' }: { response: 
         </div>
         <Markdown md={response.content || '_No content returned._'} />
         <SourcesList sources={response.sources} />
-        <ActionCards actions={response.actions} />
+        <ActionCards actions={response.actions} onActionChange={onActionChange} />
       </div>
     </div>
   );

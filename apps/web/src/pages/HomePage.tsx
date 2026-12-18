@@ -15,6 +15,7 @@ import { syncNow } from '../lib/sync';
 import { toast, Loading } from '../components/ui';
 import { AiResponse } from '../components/AiResponse';
 import { renderMarkdown } from '../lib/markdown';
+import { updateMessageActionState } from '../features/ai/actions';
 
 export function HomePage() {
   const user = useAuthStore((s) => s.user)!;
@@ -96,8 +97,8 @@ export function HomePage() {
 
   const submitToAssistant = async (text: string, conversationId: string | null) => {
     setSending(true);
+    let convId = conversationId;
     try {
-      let convId = conversationId;
       const now = nowIso();
       if (!convId) {
         const conv = await newConversation();
@@ -120,10 +121,10 @@ export function HomePage() {
       await saveRecord('ai_conversations', { id: convId, updatedAt: nowIso() } as any, user.id, { bumpUpdatedAt: false, silent: true });
     } catch (err: any) {
       const message = err instanceof ApiError ? err.message : (err?.message ?? 'The assistant could not respond.');
-      if (conversationId || activeId) {
-        // Record the failure inline so the user sees what happened.
+      if (convId || conversationId || activeId) {
+        // Record the failure inline so the user sees what happened, including on the first message of a new conversation.
         try {
-          const cid = activeId ?? (await db.ai_conversations.where('ownerId').equals(user.id).toArray()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]?.id;
+          const cid = convId ?? activeId ?? (await db.ai_conversations.where('ownerId').equals(user.id).toArray()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]?.id;
           if (cid) await saveRecord('ai_messages', {
             id: newId('msg'), createdAt: nowIso(), updatedAt: nowIso(), deletedAt: null,
             conversationId: cid, role: 'assistant', content: `**The assistant could not complete this request.**\n\n${message}\n\nYour message was saved. You can retry, or use Search to find matching records locally.`, sources: [], actions: [],
@@ -226,7 +227,7 @@ export function HomePage() {
                     <div className="msg-body"><div style={{ whiteSpace: 'pre-wrap' }}>{m.content}</div></div>
                   </div>
                 ) : (
-                  <AiResponse key={m.id} response={{ content: m.content, sources: m.sources, actions: m.actions }} />
+                  <AiResponse key={m.id} response={{ content: m.content, sources: m.sources, actions: m.actions }} onActionChange={(actionId, patch) => updateMessageActionState(user.id, m.id, actionId, patch)} />
                 ))}
                 {sending && (
                   <div className="msg assistant"><div className="msg-avatar">D</div><div className="msg-body"><div className="row"><span className="spinner" /> <span className="small muted">Reviewing your authorized records…</span></div></div></div>
