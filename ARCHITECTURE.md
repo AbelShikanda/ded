@@ -108,8 +108,16 @@ Browser (React PWA, Dexie/IndexedDB) ──HTTP /api──▶ Fastify API ──
   `/api/auth/me` when the server returns, and cleared on sign-out or a 401.
 - Local PIN unlock uses the stored PBKDF2 verifier; auto-lock runs while idle.
 - The PWA service worker precaches the app shell and uses network-only for `/api`.
-- Notifications and reminders are generated locally and respect quiet hours and
-  per-category preferences.
+- Notifications and reminders are generated locally. Quiet hours defer the whole
+  scheduler tick; recurring reminders advance from their planned time (not tick time)
+  and catch up to the next future occurrence; per-category and in-app/browser switches
+  are applied before delivery. Browser-only notifications keep a hidden dedupe row so
+  repeated ticks cannot re-alert. Completing, cancelling, rescheduling, disabling or
+  deleting linked reminders/tasks/commitments/goals clears their active notifications.
+- Productivity links: commitment→task conversion records the task ID on the commitment
+  and keeps status history; goal “Add task” prefills the goal link; milestone changes
+  roll up into goal progress (completion is 100%, reopening recomputes from milestones);
+  recurring task completion is idempotent and respects `until`.
 
 ## Accessibility & navigation
 
@@ -157,9 +165,12 @@ Browser (React PWA, Dexie/IndexedDB) ──HTTP /api──▶ Fastify API ──
 
 - API: Vitest (forks, single fork) covers auth, privacy/AI authorization, sync
   conflicts, account changes, extraction and AI provider routing (mock provider).
-- Web: Vitest covers date/recurrence logic, formatting, and deterministic report
-  generation. TypeScript strict mode and ESLint cover the whole monorepo.
-- Playwright E2E covers auth/diary, tasks, sharing, sync conflicts, PWA offline/share
-  target, backup restore/sync and automated WCAG A/AA checks (axe-core).
+- Web: Vitest covers date/recurrence logic, formatting, deterministic report generation,
+  diary/search models, notification scheduling/preferences/lifecycle and task,
+  commitment and goal models. TypeScript strict mode and ESLint cover the whole monorepo.
+- Playwright E2E covers auth/diary, Phase 2 autosave/history/blocks/search, Phase 3
+  notification bell and commitment/goal linking, tasks, sharing, sync conflicts, PWA
+  offline/share target, backup restore/sync and automated WCAG A/AA checks (axe-core).
+- Phase 3 evidence is recorded in [`docs/phase-3-verification.md`](docs/phase-3-verification.md).
 - CI runs lint, typecheck, API tests, web tests and full build on pushes/PRs; the
   release workflow runs semantic-release on `main` to bump/tag/publish versions.

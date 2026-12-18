@@ -19,8 +19,8 @@ Status meanings:
 | 7 | Daily, weekly, monthly and annual views | Met | `apps/web/src/pages/CalendarPage.tsx` implements all four views with navigation and activity indicators. |
 | 8 | Undated entries can be assigned to dates | Met | Entry Inbox and date assignment flow in `apps/web/src/pages/InboxPage.tsx`; covered by diary E2E. |
 | 9 | My Day provides a useful overview | Met | `apps/web/src/pages/MyDayPage.tsx` combines schedule, priorities, deadlines, commitments, goals, reflection and optional AI briefing. |
-| 10 | Tasks, commitments and goals connect to diary records | Met | Domain models in `apps/web/src/features/{tasks,commitments,goals}` with entry/goal/task links and history. |
-| 11 | Notifications respect preferences | Partial | In-app and browser notifications, categories, quiet hours, snooze, dismiss and history exist. Push/background delivery is **Planned**. |
+| 10 | Tasks, commitments and goals connect to diary records | Met | Domain models in `apps/web/src/features/{tasks,commitments,goals}` with entry/goal/task links and history. Phase 3 verifies commitment→task linking, goal-prefilled task creation, milestone progress and idempotent recurrence in `tasks/__tests__`, `commitments/__tests__`, `goals/__tests__` and `phase3-productivity.spec.ts`. |
+| 11 | Notifications respect preferences | Partial | In-app and browser notifications, category switches, quiet-hours deferral, snooze/read/dismiss, linked-record cleanup and deduplication are covered by `notifications.test.ts` and `phase3-productivity.spec.ts`. Push/background delivery while the app is closed remains **Planned**. |
 | 12 | Assistant works with authorized information | Met | Server-built context honors privacy flags and returns citations; AI authorization tests in `apps/api/tests/ai.test.ts` and `privacy.test.ts`. |
 | 13 | AI providers configured independently | Met | Provider catalog and adapters for OpenAI, Anthropic, OpenCode, Google, DeepSeek and custom endpoints; connection testing and routing. |
 | 14 | Knowledgebase supports user-managed information and documents | Met | Knowledge items, document upload/extraction/chunking, review queue and privacy controls. |
@@ -44,7 +44,7 @@ Status meanings:
 
 - Phase 1: complete — verification evidence in `docs/phase-1-verification.md` (organization migration, tenant seams, auth/security/accessibility/PWA/account audits).
 - Phase 2: complete — verification evidence in `docs/phase-2-verification.md` (autosave flush, version restore, block drag/reorder, search indexing regression).
-- Phase 3: notifications and productivity regression.
+- Phase 3: complete — verification evidence in `docs/phase-3-verification.md` (quiet hours, reminder cadence, delivery preferences, bell lifecycle, task/commitment/goal regression).
 - Phase 4: AI disabled/provider-failure/action-confirmation regression.
 - Phase 5: document processing, knowledge approval and report exports.
 - Phase 6: responsive, accessibility and performance audit.

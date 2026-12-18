@@ -56,6 +56,12 @@ The API stores its SQLite database, uploads, and auto-generated signing secret i
   commitments, goals and reminders.
 - **Tasks, Commitments, Goals** — list/board views, priorities, due dates, recurrence,
   subtasks, attachments, status history, follow-ups, milestones and progress updates.
+  Commitments convert into linked tasks, goals prefill linked task creation, and
+  recurring tasks spawn one next occurrence with an optional repeat-until date.
+- **Reminders & notifications** — seeded planning/reflection reviews plus custom and
+  recurring reminders; an in-app bell with read, snooze and dismiss, category and
+  quiet-hour preferences, optional browser notifications, and generated nudges for due
+  tasks, commitments and goal target dates.
 - **Knowledgebase** — curated knowledge items, entry review queue, document upload and
   text extraction (PDF, DOCX, XLSX, TXT/MD/CSV/JSON, HTML) with chunking, plus privacy
   controls (`AI-accessible`, `KB-eligible`, `Shareable`, `Restricted`).
@@ -228,10 +234,12 @@ and server-side AI features.
 `.github/workflows/ci.yml` runs lint, typecheck, API/web tests and the full build on
 pushes and pull requests. `npm run test:e2e` runs Playwright against the production
 build with an isolated API database (covering auth/diary, Phase 2 autosave/version/history,
-block reorder and search flows, task recurrence, sharing/revocation, sync conflicts, PWA
+block reorder and search flows, Phase 3 reminders/notification bell and commitment/goal
+linking, task recurrence, sharing/revocation, sync conflicts, PWA
 installability/offline/share target, backup restore/sync, and automated WCAG A/AA checks
 with axe on login, home, diary and settings). Phase 2 evidence is in
-[`docs/phase-2-verification.md`](docs/phase-2-verification.md).
+[`docs/phase-2-verification.md`](docs/phase-2-verification.md) and Phase 3 evidence is in
+[`docs/phase-3-verification.md`](docs/phase-3-verification.md).
 
 `.github/workflows/release.yml` runs `semantic-release` on pushes to `main` using
 Conventional Commits (`feat:` minor, `fix:` patch, `BREAKING CHANGE:` major). It
