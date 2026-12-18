@@ -28,7 +28,7 @@ Status meanings:
 | 16 | Intelligence reports reference underlying sources | Met | Deterministic reports carry `SourceRef`s; AI responses include `[S#]` citations. Phase 5 fixes report persistence and default privacy, and verifies Markdown/HTML/DOCX exports (no duplicate titles) in `export.test.ts` and `phase5-knowledge-reports.spec.ts`. |
 | 17 | Privacy and access permissions enforced server-side | Met | Ownership checks in sync/access routes; sharing re-checks privacy and permissions; isolation tests. Organization tenancy is additive and documented in ADR 0001. |
 | 18 | Application installable as a PWA | Met | Manifest, service worker, install prompt, offline shell and update flow; PWA E2E. |
-| 19 | Interface works across desktop, tablet and mobile | Met | Responsive shell/navigation and writing layout; Phase 1 added skip link, route focus, 44px mobile nav targets, modal focus trap and reduced-motion support. Phase 6 retains a formal device matrix audit. |
+| 19 | Interface works across desktop, tablet and mobile | Met | Responsive shell/navigation and writing layout. Phase 6 audited desktop (1280×800), tablet (820×1180) and mobile (360×780) routes for axe WCAG A/AA, overflow, 44px targets, modal/menu fit and reduced motion; all five themes pass core-view axe checks. Evidence in `docs/phase-6-verification.md` and `phase6-responsive-a11y.spec.ts`. |
 | 20 | Semantic versioning and automated GitHub deployment work | Met | Shared `APP_VERSION`, semantic-release, changelog, CI and GitHub Pages deployment verified in Actions. |
 
 ## Material gaps not blocking 1.0.0 acceptance
@@ -47,5 +47,5 @@ Status meanings:
 - Phase 3: complete — verification evidence in `docs/phase-3-verification.md` (quiet hours, reminder cadence, delivery preferences, bell lifecycle, task/commitment/goal regression).
 - Phase 4: complete — verification evidence in `docs/phase-4-verification.md` (disabled/local fallback, provider outage/recovery, action confirmation once + persisted state).
 - Phase 5: complete — verification evidence in `docs/phase-5-verification.md` (document lifecycle/search, block-aware approval, report persistence and MD/HTML/DOCX exports).
-- Phase 6: responsive, accessibility and performance audit.
+- Phase 6: complete — verification evidence in `docs/phase-6-verification.md` (desktop/tablet/mobile matrix, five-theme axe checks, contrast/label fixes, bundle budgets and lazy-route verification).
 - Phase 7: full CI/E2E/release verification and final acceptance evidence.

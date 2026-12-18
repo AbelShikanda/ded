@@ -21,6 +21,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Phase 6 responsive/accessibility/performance audit: all-route desktop+mobile axe/
+  overflow coverage, tablet and five-theme checks, 44px nav, modal/menu fit and
+  reduced-motion assertions, production JS/CSS budgets and lazy-route chunk checks.
 - Phase 5 knowledge/report regression: block-aware approval and previews with
   idempotent approval/restricted preservation, document upload/extract/search/reprocess/
   delete API coverage, refresh merge preserving extracted text/versions, report
@@ -56,6 +59,9 @@ All notable changes to this project are documented here. The format follows
   `contentHtml` fallback; block drag starts from a dedicated grip.
 
 ### Fixed
+- Phase 6 accessibility polish: outside-month calendar contrast, underlined inline
+  search link, settings email label association, mobile markdown-table scrolling and
+  long-word overflow prevention; removed a duplicate menu CSS rule.
 - Generated reports now persist before preview and default to not AI-accessible;
   Markdown and DOCX exports no longer duplicate the report title; approving block entries
   creates populated items, preserves restricted flags and ignores duplicate clicks;
@@ -97,6 +103,8 @@ All notable changes to this project are documented here. The format follows
   action tests, API AI-disabled/outage regression tests and Phase 4 E2E.
 - Phase 5 verification evidence (`docs/phase-5-verification.md`) plus knowledge model,
   export, API document-lifecycle tests and Phase 5 E2E.
+- Phase 6 verification evidence (`docs/phase-6-verification.md`) with device/theme
+  matrix, performance budgets and Phase 6 E2E.
 - Acceptance gap matrix covering all 20 final acceptance criteria and remaining
   non-blocking product gaps.
 - Architecture ownership, security, accessibility and organization tenancy rules.

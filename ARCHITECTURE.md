@@ -131,6 +131,11 @@ Browser (React PWA, Dexie/IndexedDB) ──HTTP /api──▶ Fastify API ──
   preferences disable transitions/animations.
 - Automated WCAG A/AA checks (axe) run in Playwright on login, home, diary and settings.
   Phase 1 evidence is recorded in [`docs/phase-1-verification.md`](docs/phase-1-verification.md).
+- Phase 6 audits all 14 authenticated routes at desktop/mobile, a representative tablet
+  matrix, notification menu/modal fit, reduced-motion behavior and all five themes with
+  axe; calendar contrast, search link styling and settings label defects were fixed.
+  Mobile CSS collapses grids/sidebar, keeps 44px nav targets and scrolls wide markdown
+  tables inside content. Evidence: [`docs/phase-6-verification.md`](docs/phase-6-verification.md).
 
 ## Diary editing, autosave and history
 
@@ -201,8 +206,9 @@ Browser (React PWA, Dexie/IndexedDB) ──HTTP /api──▶ Fastify API ──
 - Playwright E2E covers auth/diary, Phase 2 autosave/history/blocks/search, Phase 3
   notification bell and commitment/goal linking, Phase 4 AI-disabled/provider-failure/
   action confirmation, Phase 5 knowledge approval/document lifecycle/report exports,
+  Phase 6 desktop/tablet/mobile-theme axe and bundle/lazy-route performance budgets,
   tasks, sharing, sync conflicts, PWA offline/share target, backup restore/sync and
   automated WCAG A/AA checks (axe-core).
-- Phase evidence is recorded under `docs/phase-{3,4,5}-verification.md`.
+- Phase evidence is recorded under `docs/phase-{3,4,5,6}-verification.md`.
 - CI runs lint, typecheck, API tests, web tests and full build on pushes/PRs; the
   release workflow runs semantic-release on `main` to bump/tag/publish versions.

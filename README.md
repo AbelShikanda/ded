@@ -79,6 +79,10 @@ The API stores its SQLite database, uploads, and auto-generated signing secret i
 - **Security & account** — email verification, password reset, PIN lock with offline
   unlock verifier, TOTP MFA with recovery codes, session management, audit events,
   2FA-ready cookies, CSRF/origin protection, Argon2id hashing, AES-256-GCM secrets.
+- **Responsive accessibility** — audited at desktop 1280×800, tablet 820×1180 and mobile
+  360×780 across all 14 authenticated routes and five themes with axe WCAG A/AA, no
+  horizontal overflow, 44px mobile navigation targets, contained modals/menus,
+  skip-link/focus management and reduced-motion support.
 - **PWA** — installable, offline-first client with Dexie local database, sync outbox,
   conflict detection/resolution, and an explicit local/demo mode when the API is
   unreachable. Includes a base-aware manifest (app id, shortcuts, screenshots,
@@ -240,12 +244,14 @@ build with an isolated API database (covering auth/diary, Phase 2 autosave/versi
 block reorder and search flows, Phase 3 reminders/notification bell and commitment/goal
 linking, Phase 4 AI-disabled/provider-failure/action-confirmation flows, Phase 5
 knowledge approval/document lifecycle/report export, task recurrence, sharing/revocation,
-sync conflicts, PWA installability/offline/share target, backup restore/sync, and
+sync conflicts, PWA installability/offline/share target, backup restore/sync, Phase 6
+desktop/tablet/mobile and five-theme axe audits, bundle budgets/lazy-route checks, and
 automated WCAG A/AA checks with axe on login, home, diary and settings). Phase 2 evidence
 is in [`docs/phase-2-verification.md`](docs/phase-2-verification.md), Phase 3 in
 [`docs/phase-3-verification.md`](docs/phase-3-verification.md), Phase 4 in
-[`docs/phase-4-verification.md`](docs/phase-4-verification.md) and Phase 5 in
-[`docs/phase-5-verification.md`](docs/phase-5-verification.md).
+[`docs/phase-4-verification.md`](docs/phase-4-verification.md), Phase 5 in
+[`docs/phase-5-verification.md`](docs/phase-5-verification.md) and Phase 6 in
+[`docs/phase-6-verification.md`](docs/phase-6-verification.md).
 
 `.github/workflows/release.yml` runs `semantic-release` on pushes to `main` using
 Conventional Commits (`feat:` minor, `fix:` patch, `BREAKING CHANGE:` major). It
