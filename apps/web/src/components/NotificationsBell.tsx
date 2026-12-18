@@ -37,7 +37,7 @@ export function NotificationsBell() {
   if (!user) return null;
   return (
     <div className="menu-anchor" ref={ref}>
-      <button className={`icon-btn ${open ? 'active' : ''}`} onClick={() => setOpen((v) => !v)} aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}>
+      <button className={`icon-btn ${open ? 'active' : ''}`} onClick={() => setOpen((v) => !v)} aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} aria-haspopup="true" aria-expanded={open}>
         {items.length > 0 ? <BellRing size={18} /> : <Bell size={18} />}
         {unread > 0 && <span className="dot" />}
       </button>
@@ -60,9 +60,9 @@ export function NotificationsBell() {
                   <div className="tiny faint" style={{ marginTop: 2 }}>{formatRelativeTime(n.createdAt)} · <span className="pill" style={{ padding: '0 6px', fontSize: 10 }}>{n.category.replace('_', ' ')}</span></div>
                 </button>
                 <div className="row" style={{ gap: 2, flexShrink: 0 }}>
-                  {!n.readAt && <button className="icon-btn" style={{ width: 24, height: 24 }} title="Mark read" onClick={() => void markNotificationRead(user.id, n.id)}><Check size={13} /></button>}
-                  <button className="icon-btn" style={{ width: 24, height: 24 }} title="Snooze 30 minutes" onClick={() => void snoozeNotification(user.id, n.id, 30)}><Clock size={13} /></button>
-                  <button className="icon-btn" style={{ width: 24, height: 24 }} title="Dismiss" onClick={() => void dismissNotification(user.id, n.id)}><X size={13} /></button>
+                  {!n.readAt && <button className="icon-btn" style={{ width: 24, height: 24 }} title="Mark read" aria-label={`Mark ${n.title} read`} onClick={() => void markNotificationRead(user.id, n.id)}><Check size={13} /></button>}
+                  <button className="icon-btn" style={{ width: 24, height: 24 }} title="Snooze 30 minutes" aria-label={`Snooze ${n.title} for 30 minutes`} onClick={() => void snoozeNotification(user.id, n.id, 30)}><Clock size={13} /></button>
+                  <button className="icon-btn" style={{ width: 24, height: 24 }} title="Dismiss" aria-label={`Dismiss ${n.title}`} onClick={() => void dismissNotification(user.id, n.id)}><X size={13} /></button>
                 </div>
               </div>
             ))}

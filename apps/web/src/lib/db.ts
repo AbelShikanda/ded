@@ -47,6 +47,8 @@ export interface AppNotification {
   readAt: string | null;
   snoozedUntil: string | null;
   dismissedAt: string | null;
+  /** False for browser-only notifications that are stored only to deduplicate repeated ticks. */
+  inApp?: boolean;
 }
 
 export interface StoredFile {

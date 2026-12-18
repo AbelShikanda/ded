@@ -1,4 +1,4 @@
-import type { Reminder, ReminderCategory } from '@ded/shared';
+import type { Recurrence, Reminder, ReminderCategory } from '@ded/shared';
 import { db, nowIso, type AppNotification } from './db';
 import { emitDataChange } from './events';
 import { saveRecord } from './records';
@@ -30,6 +30,15 @@ function nextMonthly(dayOfMonth: number, hour: number, from = new Date()): strin
   const candidate = new Date(from.getFullYear(), from.getMonth(), dayOfMonth, hour, 0, 0, 0);
   if (candidate.getTime() <= from.getTime()) candidate.setMonth(candidate.getMonth() + 1);
   return candidate.toISOString();
+}
+function advanceReminder(rec: Recurrence, previousIso: string, now: Date): string | null {
+  let next = nextOccurrenceDateTime(rec, previousIso);
+  let guard = 0;
+  while (next && new Date(next).getTime() <= now.getTime() && guard < 10_000) {
+    next = nextOccurrenceDateTime(rec, next);
+    guard += 1;
+  }
+  return next;
 }
 
 export async function ensureGeneratedReminders(ownerId: string): Promise<void> {
@@ -80,8 +89,7 @@ function inQuietHours(start: string, end: string, now: Date): boolean {
 function prefsAllowed(category: ReminderCategory): { inApp: boolean; browser: boolean } {
   const prefs = useAuthStore.getState().preferences.notifications;
   const categoryOn = prefs.categories?.[category] !== false;
-  const quiet = prefs.quietHours?.enabled && inQuietHours(prefs.quietHours.start, prefs.quietHours.end, new Date());
-  return { inApp: Boolean(prefs.inApp) && categoryOn, browser: Boolean(prefs.browser) && categoryOn && !quiet };
+  return { inApp: Boolean(prefs.inApp) && categoryOn, browser: Boolean(prefs.browser) && categoryOn };
 }
 
 async function showBrowserNotification(title: string, body: string, tag: string): Promise<void> {
@@ -97,18 +105,18 @@ async function showBrowserNotification(title: string, body: string, tag: string)
 }
 
 async function createNotification(ownerId: string, input: { key: string; title: string; body: string; category: ReminderCategory; kind: AppNotification['kind']; linkedId: string | null; scheduledFor: string }): Promise<boolean> {
-  const existing = await db.notifications.where('key').equals(input.key).first();
+  const existing = await db.notifications.where('key').equals(input.key).filter((n) => n.ownerId === ownerId).first();
   if (existing) return false;
   const allowed = prefsAllowed(input.category);
+  if (!allowed.inApp && !allowed.browser) return false;
   const row: AppNotification = {
     id: `ntf_${input.key.replace(/[^a-zA-Z0-9:_-]/g, '_')}`,
     ownerId, key: input.key, title: input.title, body: input.body, category: input.category, kind: input.kind,
     linkedId: input.linkedId, createdAt: nowIso(), scheduledFor: input.scheduledFor, readAt: null, snoozedUntil: null, dismissedAt: null,
+    inApp: allowed.inApp,
   };
-  if (allowed.inApp) {
-    await db.notifications.put(row);
-    emitDataChange(ownerId, ['notifications']);
-  }
+  await db.notifications.put(row);
+  if (allowed.inApp) emitDataChange(ownerId, ['notifications']);
   if (allowed.browser) void showBrowserNotification(row.title, row.body, row.key);
   return allowed.inApp;
 }
@@ -118,6 +126,9 @@ export async function runNotificationTick(ownerId: string): Promise<void> {
   const now = new Date();
   const nowMs = now.getTime();
   const today = todayStr();
+  const prefs = useAuthStore.getState().preferences.notifications;
+  // Quiet hours defer the whole tick so due reminders/notifications reappear after the window.
+  if (prefs.quietHours?.enabled && inQuietHours(prefs.quietHours.start, prefs.quietHours.end, now)) return;
 
   // 1. Reminders
   const reminders = (await db.reminders.where('ownerId').equals(ownerId).toArray()).filter((r) => !r.deletedAt && r.enabled);
@@ -130,7 +141,7 @@ export async function runNotificationTick(ownerId: string): Promise<void> {
     });
     const patch: Partial<Reminder> = { lastFiredAt: nowIso() };
     if (rem.recurrence) {
-      const next = nextOccurrenceDateTime(rem.recurrence, nowIso());
+      const next = advanceReminder(rem.recurrence, rem.remindAt, now);
       if (next) patch.remindAt = next; else patch.enabled = false;
     } else {
       patch.enabled = false;
@@ -210,6 +221,13 @@ export async function snoozeNotification(ownerId: string, id: string, minutes = 
   await db.notifications.put({ ...n, snoozedUntil: addMinutes(new Date(), minutes).toISOString() });
   emitDataChange(ownerId, ['notifications']);
 }
+export async function clearNotificationsForLinked(ownerId: string, kind: AppNotification['kind'], linkedId: string): Promise<void> {
+  const rows = await db.notifications.where('ownerId').equals(ownerId).toArray();
+  const ids = rows.filter((n) => n.kind === kind && n.linkedId === linkedId).map((n) => n.id);
+  if (!ids.length) return;
+  await db.notifications.bulkDelete(ids);
+  emitDataChange(ownerId, ['notifications']);
+}
 
 export async function requestBrowserNotifications(): Promise<NotificationPermission> {
   if (typeof Notification === 'undefined') return 'denied';
@@ -239,7 +257,7 @@ export function stopNotificationScheduler(): void {
 
 export function activeNotifications(notifications: AppNotification[]): AppNotification[] {
   const now = Date.now();
-  return notifications.filter((n) => !n.dismissedAt && (!n.snoozedUntil || new Date(n.snoozedUntil).getTime() <= now));
+  return notifications.filter((n) => n.inApp !== false && !n.dismissedAt && (!n.snoozedUntil || new Date(n.snoozedUntil).getTime() <= now));
 }
 
 void addDays; void toDateStr;

@@ -14,7 +14,7 @@ import { saveRecord, getAllOwnedRaw } from '../lib/records';
 import { newId } from '../lib/ids';
 import { nowIso } from '../lib/db';
 import { datetimeLocalToISO, formatDateTime, formatRelativeTime, humanRecurrence, isoToDatetimeLocal, todayStr } from '../lib/dates';
-import { requestBrowserNotifications } from '../lib/notifications';
+import { requestBrowserNotifications, clearNotificationsForLinked } from '../lib/notifications';
 import { Modal, ConfirmDialog, EmptyState, toast } from '../components/ui';
 import { PwaPanel } from '../components/PwaPanel';
 import { parseBackupJson, normalizeBackupRecords, type BackupPayload, type NormalizedBackup } from '../lib/backupFormat';
@@ -68,6 +68,7 @@ function ReminderModal({ reminder, onClose }: { reminder: Reminder | null; onClo
       const record: Reminder = reminder ? { ...reminder, title: title.trim(), note, remindAt: iso, category, enabled, recurrence: freq ? { freq, interval: Math.max(1, interval || 1), until: null } : null, updatedAt: now }
         : { id: newId('rem'), createdAt: now, updatedAt: now, deletedAt: null, title: title.trim(), note, remindAt: iso, recurrence: freq ? { freq, interval: Math.max(1, interval || 1), until: null } : null, category, linkedId: null, enabled, lastFiredAt: null };
       await saveRecord('reminders', record as any, user.id);
+      if (reminder && (!enabled || iso !== reminder.remindAt)) await clearNotificationsForLinked(user.id, 'reminder', reminder.id);
       toast(reminder ? 'Reminder updated.' : 'Reminder created.', 'success'); onClose();
     } catch (e: any) { toast(e?.message ?? 'Could not save reminder.', 'danger'); } finally { setSaving(false); }
   };
@@ -152,8 +153,8 @@ export function SettingsPage() {
   // ---- Reminders ----
   const [remEditing, setRemEditing] = useState<Reminder | null | undefined>(undefined);
   const [remDelete, setRemDelete] = useState<Reminder | null>(null);
-  const toggleReminder = async (r: Reminder, enabled: boolean) => { await saveRecord('reminders', { ...r, enabled, updatedAt: nowIso() } as any, user!.id); };
-  const deleteReminder = async () => { const r = remDelete; setRemDelete(null); if (!r) return; await saveRecord('reminders', { ...r, deletedAt: nowIso() } as any, user!.id); toast('Reminder deleted.', 'info'); };
+  const toggleReminder = async (r: Reminder, enabled: boolean) => { await saveRecord('reminders', { ...r, enabled, updatedAt: nowIso() } as any, user!.id); if (!enabled) await clearNotificationsForLinked(user!.id, 'reminder', r.id); };
+  const deleteReminder = async () => { const r = remDelete; setRemDelete(null); if (!r) return; await saveRecord('reminders', { ...r, deletedAt: nowIso() } as any, user!.id); await clearNotificationsForLinked(user!.id, 'reminder', r.id); toast('Reminder deleted.', 'info'); };
 
   // ---- AI providers ----
   const [providers, setProviders] = useState<AIProviderPublic[]>([]);
