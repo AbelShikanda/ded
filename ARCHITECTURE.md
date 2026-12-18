@@ -39,6 +39,30 @@ Browser (React PWA, Dexie/IndexedDB) ──HTTP /api──▶ Fastify API ──
 - Server-side queries are always scoped to the authenticated owner; sharing access is
   re-checked on the server via `access.ts`.
 
+## Ownership & organization tenancy
+
+- **`user_id` is the permanent ownership boundary for every personal record.** Diary
+  dates, entries, entry versions, tasks, commitments, goals, reminders, knowledge items,
+  documents, AI conversations/messages, reports and templates remain personal even when
+  the user belongs to an organization.
+- **Organizations never inherit personal diary access.** Organization membership is
+  resolved only by `checkOrganizationAccess` in `apps/api/src/services/access.ts`;
+  `checkAccess`, sync queries, AI context selection and sharing do not consult
+  organization membership. Access to another person's record still requires an explicit,
+  revocable share.
+- **Personal entity tables do not have an `organization_id` column.** Future
+  organization-owned resources must use a separate explicit model rather than
+  overloading personal ownership. See
+  [`docs/adr/0001-organization-tenancy.md`](docs/adr/0001-organization-tenancy.md).
+- **Migration `003_organizations` is additive.** It introduces `organizations`,
+  `organization_members`, `organization_invitations`, `plans`, `subscriptions` and
+  `usage_counters`. Invitations store only a token hash and expire. Subscriptions and
+  usage counters belong to exactly one of a user or an organization, enforced by
+  database checks and partial unique indexes.
+- Organization membership rows use roles `owner`, `admin` and `member`; only active
+  memberships in active organizations resolve successfully. Invitations and workspace
+  UI are intentionally not implemented in this increment.
+
 ## Privacy & AI authorization
 
 - Four privacy flags live on entries, knowledge items, documents and reports:
@@ -61,10 +85,18 @@ Browser (React PWA, Dexie/IndexedDB) ──HTTP /api──▶ Fastify API ──
 - TOTP MFA with hashed recovery codes, email verification and password reset tokens
   (dev mode can expose tokens via `EXPOSE_DEV_TOKENS`), security audit events, and
   rate limits on sensitive endpoints.
+- API responses default to `Cache-Control: no-store` (file downloads set an explicit
+  private cache policy). API and nginx send nosniff/frame/referrer/permissions/CORP
+  headers; nginx adds a strict CSP and `server_tokens off`; the optional Caddy HTTPS
+  profile adds HSTS. The service worker never caches `/api` responses.
 - In production: set `APP_SECRET`, `WEB_ORIGINS`, `APP_URL`, `COOKIE_SECURE=true`,
   `EXPOSE_DEV_TOKENS=false`, and configure real email delivery (`MAIL_TRANSPORT=smtp`
   or `resend`; `log` remains the development default). Docker/npm deployment, HTTPS
   proxy, readiness endpoint, SQLite backups and monitoring are documented in the README.
+- PIN lock is a screen-lock convenience, not database encryption at rest. The security
+  review, residual risks and staged at-rest encryption plan are in
+  [`docs/security-review.md`](docs/security-review.md); the unlock/WebAuthn decision is in
+  [`docs/adr/0002-diary-unlock-and-webauthn.md`](docs/adr/0002-diary-unlock-and-webauthn.md).
 
 ## Local-first & offline
 
@@ -78,6 +110,19 @@ Browser (React PWA, Dexie/IndexedDB) ──HTTP /api──▶ Fastify API ──
 - The PWA service worker precaches the app shell and uses network-only for `/api`.
 - Notifications and reminders are generated locally and respect quiet hours and
   per-category preferences.
+
+## Accessibility & navigation
+
+- The authenticated shell provides a skip link to `#main-content`, updates
+  `document.title` per route and moves focus to the main landmark after route changes.
+- The shared `Modal` names itself with `aria-labelledby`, focuses the first control,
+  traps Tab/Shift+Tab, closes on Escape and restores focus on close.
+- PIN unlock uses a labeled keypad group and live status/error announcements.
+- Mobile bottom navigation uses 44px minimum touch targets and `NavLink` supplies
+  `aria-current`; focus-visible outlines are defined globally and reduced-motion
+  preferences disable transitions/animations.
+- Automated WCAG A/AA checks (axe) run in Playwright on login, home, diary and settings.
+  Phase 1 evidence is recorded in [`docs/phase-1-verification.md`](docs/phase-1-verification.md).
 
 ## Knowledge extraction
 

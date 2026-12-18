@@ -4,6 +4,44 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Additive `003_organizations` migration: organizations, memberships, hashed/expiring
+  invitations, plans, single-owner user/organization subscriptions and per-owner usage
+  counters. Personal entity tables remain owned only by `user_id`.
+- Tenant authorization seam (`checkOrganizationAccess`, `isPersonalRecordOwner`) kept
+  separate from personal/shared record access, with tests proving organization
+  membership never grants access to another member's diary records.
+- Accessibility and navigation pass: skip link, route-change focus management,
+  route-specific document titles, accessible modal focus trap/restore, labeled PIN keypad
+  with live status/error announcements, 44px mobile bottom-nav targets and
+  `prefers-reduced-motion` support.
+- API auth regression coverage for password change (other sessions revoked), logout-all
+  and security/no-store headers; account deletion now verifies upload cleanup and cascade
+  of files/sessions in tests.
+
+### Changed
+- API responses default to `Cache-Control: no-store` while preserving explicit private
+  cache policy for file downloads.
+
+### Security
+- nginx adds Content-Security-Policy, COOP, CORP, cross-domain policy and server-token
+  suppression; optional Caddy HTTPS profile adds HSTS.
+- PIN copy now states that the PIN is a screen lock and does not encrypt diary data at
+  rest.
+
+### Documentation
+- ADR 0001 documenting the organization tenancy and personal-ownership boundary.
+- ADR 0002 documenting the PIN unlock decision, WebAuthn requirements and the distinction
+  between authentication unlock and at-rest encryption.
+- Security review with residual risks and a staged at-rest encryption plan
+  (`docs/security-review.md`).
+- Phase 1 verification evidence (`docs/phase-1-verification.md`).
+- Acceptance gap matrix covering all 20 final acceptance criteria and remaining
+  non-blocking product gaps.
+- Architecture ownership, security, accessibility and organization tenancy rules.
+
 ## [1.0.0] - 2026-12-18
 
 ### Added

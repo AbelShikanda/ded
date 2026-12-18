@@ -1,0 +1,51 @@
+# Acceptance gap matrix
+
+Baseline: Digital Executive Diary **1.0.0** (commit `4ee94d6`).
+
+Status meanings:
+
+- **Met** — implemented and covered by automated or documented manual verification.
+- **Partial** — implemented with a known limitation that does not break the core flow.
+- **Planned** — not implemented; tracked in the phase backlog.
+
+| # | Acceptance criterion | Status | Evidence / remaining gap |
+| --- | --- | --- | --- |
+| 1 | Users register and access independent personal diaries | Met | Registration/login/session tests in `apps/api/tests/auth.test.ts`; all personal rows scoped by `user_id`. |
+| 2 | Authentication and diary unlocking work | Met | Email verification, password reset, password change, TOTP MFA, recovery codes, PIN set/verify/change/remove, auto-lock and session revocation are implemented and covered by `apps/api/tests/auth.test.ts`. PIN/WebAuthn decision: ADR 0002. WebAuthn/biometric unlock is **Planned**. |
+| 3 | Continuous journals and multiple entries per date | Met | `diary_dates` holds one journal per date; `diary_entries` holds independent entries with optional date/time. E2E in `apps/web/e2e/auth-diary.spec.ts`. |
+| 4 | Rich text and flexible content blocks | Met | `RichTextEditor`, `BlockEditor`, block schema in `packages/shared/src/entities.ts`; drag-and-drop refinement remains a Phase 2 task. |
+| 5 | Entries can be created and edited offline | Met | Dexie-first writes and outbox; PWA/offline E2E in `apps/web/e2e/pwa.spec.ts` and `sync-conflict.spec.ts`. |
+| 6 | Sync preserves records and handles conflicts | Met | Cursor pull, optimistic versions, conflict detection and explicit resolution; API and E2E tests. |
+| 7 | Daily, weekly, monthly and annual views | Met | `apps/web/src/pages/CalendarPage.tsx` implements all four views with navigation and activity indicators. |
+| 8 | Undated entries can be assigned to dates | Met | Entry Inbox and date assignment flow in `apps/web/src/pages/InboxPage.tsx`; covered by diary E2E. |
+| 9 | My Day provides a useful overview | Met | `apps/web/src/pages/MyDayPage.tsx` combines schedule, priorities, deadlines, commitments, goals, reflection and optional AI briefing. |
+| 10 | Tasks, commitments and goals connect to diary records | Met | Domain models in `apps/web/src/features/{tasks,commitments,goals}` with entry/goal/task links and history. |
+| 11 | Notifications respect preferences | Partial | In-app and browser notifications, categories, quiet hours, snooze, dismiss and history exist. Push/background delivery is **Planned**. |
+| 12 | Assistant works with authorized information | Met | Server-built context honors privacy flags and returns citations; AI authorization tests in `apps/api/tests/ai.test.ts` and `privacy.test.ts`. |
+| 13 | AI providers configured independently | Met | Provider catalog and adapters for OpenAI, Anthropic, OpenCode, Google, DeepSeek and custom endpoints; connection testing and routing. |
+| 14 | Knowledgebase supports user-managed information and documents | Met | Knowledge items, document upload/extraction/chunking, review queue and privacy controls. |
+| 15 | Diary entries selectively included in intelligence | Met | Independent `aiAccessible`, `kbEligible`, `shareable` and `restricted` flags; server-side eligibility checks. |
+| 16 | Intelligence reports reference underlying sources | Met | Deterministic reports carry `SourceRef`s; AI responses include `[S#]` citations. |
+| 17 | Privacy and access permissions enforced server-side | Met | Ownership checks in sync/access routes; sharing re-checks privacy and permissions; isolation tests. Organization tenancy is additive and documented in ADR 0001. |
+| 18 | Application installable as a PWA | Met | Manifest, service worker, install prompt, offline shell and update flow; PWA E2E. |
+| 19 | Interface works across desktop, tablet and mobile | Met | Responsive shell/navigation and writing layout; Phase 1 added skip link, route focus, 44px mobile nav targets, modal focus trap and reduced-motion support. Phase 6 retains a formal device matrix audit. |
+| 20 | Semantic versioning and automated GitHub deployment work | Met | Shared `APP_VERSION`, semantic-release, changelog, CI and GitHub Pages deployment verified in Actions. |
+
+## Material gaps not blocking 1.0.0 acceptance
+
+1. **Organizations/workspaces UI** — schema and authorization seams only; no member or invitation UI.
+2. **WebAuthn/biometric unlock** — PIN unlock is available; platform authenticator support is planned.
+3. **Push/background notifications** — reminders currently fire while the app is open.
+4. **Encryption at rest** — AI credentials and MFA secrets are encrypted; diary SQLite content and uploads rely on host disk encryption. Staged plan in `docs/security-review.md`.
+5. **External web research** — intelligence uses only user-authorized records.
+6. **Generated PDF** — reports support print-to-PDF, DOCX, Markdown and HTML; direct PDF generation is planned.
+
+## Next verification gates
+
+- Phase 1: complete — verification evidence in `docs/phase-1-verification.md` (organization migration, tenant seams, auth/security/accessibility/PWA/account audits).
+- Phase 2: diary editor, autosave, version history and search regression.
+- Phase 3: notifications and productivity regression.
+- Phase 4: AI disabled/provider-failure/action-confirmation regression.
+- Phase 5: document processing, knowledge approval and report exports.
+- Phase 6: responsive, accessibility and performance audit.
+- Phase 7: full CI/E2E/release verification and final acceptance evidence.

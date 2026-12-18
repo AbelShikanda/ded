@@ -205,8 +205,12 @@ DOMAIN=diary.example.com docker compose --profile https up -d
   for monitoring. For non-Docker hosts put the same nginx/Caddy rules in front of the API
   and static build (`npm run build`), and run the API with `NODE_ENV=production`.
 - Credit-card-free hardening built in: Argon2id hashes, httpOnly SameSite cookies,
-  CSRF/origin checks, rate limits, security response headers on API and nginx, upload
-  limits, secrets encrypted at rest, and no API response caching in the service worker.
+  CSRF/origin checks, rate limits, no-store API caching, security headers on API and nginx
+  (including CSP/COOP/CORP and HSTS via Caddy), upload limits, secrets encrypted at rest,
+  and no API response caching in the service worker. The Phase 1 security review,
+  residual risks and at-rest encryption plan are in
+  [`docs/security-review.md`](docs/security-review.md); unlock/WebAuthn decisions are in
+  [`docs/adr/0002-diary-unlock-and-webauthn.md`](docs/adr/0002-diary-unlock-and-webauthn.md).
 
 ## GitHub Pages deployment
 
