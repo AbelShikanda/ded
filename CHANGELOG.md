@@ -21,6 +21,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Phase 4 AI regression: pure availability evaluation, disabled-AI local fallback,
+  inline provider-failure/recovery, persisted confirmed/dismissed action states,
+  duplicate-confirm busy guard, action ownership checks and Phase 4 API/web/E2E coverage.
 - Phase 3 notifications/productivity regression: quiet-hours deferral, reminder cadence
   preservation, browser-only dedupe, owner-scoped notifications, linked-notification
   cleanup, bell accessibility labels and Playwright coverage for reminders,
@@ -49,6 +52,9 @@ All notable changes to this project are documented here. The format follows
   `contentHtml` fallback; block drag starts from a dedicated grip.
 
 ### Fixed
+- Provider failure on the first assistant message in a new conversation now records an
+  inline assistant failure (instead of only a transient toast); action confirmations
+  persist across reloads and cannot be executed twice by rapid clicks.
 - Notification quiet hours now defer all due notifications and reminders until the
   window ends; recurring reminders no longer drift to tick time; browser-only alerts no
   longer repeat every tick; stale notifications are cleared when linked work is closed
@@ -79,6 +85,8 @@ All notable changes to this project are documented here. The format follows
   regression tests (`search.test.ts`, `model.test.ts`) and diary Phase 2 E2E.
 - Phase 3 verification evidence (`docs/phase-3-verification.md`) plus notification,
   task, commitment and goal model tests and productivity Phase 3 E2E.
+- Phase 4 verification evidence (`docs/phase-4-verification.md`) plus AI availability/
+  action tests, API AI-disabled/outage regression tests and Phase 4 E2E.
 - Acceptance gap matrix covering all 20 final acceptance criteria and remaining
   non-blocking product gaps.
 - Architecture ownership, security, accessibility and organization tenancy rules.

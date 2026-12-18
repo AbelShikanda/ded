@@ -152,6 +152,21 @@ Browser (React PWA, Dexie/IndexedDB) ──HTTP /api──▶ Fastify API ──
   stored with a status (`pending`/`processing`/`ready`/`failed`) and searchable.
 - Local mode disables document processing and directs users to knowledge items.
 
+## AI guardrails
+
+- `runUserCompletion` checks global enablement, the requested capability flag, monthly
+  token limits and configured providers before any outbound request. Primary/fallback
+  candidates are tried in order; failures record failed usage and surface a clear 502
+  without returning provider API keys.
+- When AI is disabled/unconfigured, the web UI explains the reason and Home falls back to
+  on-device full-text search. Provider failures on the first or later conversation message
+  are saved inline as an assistant failure message so the history is preserved and can
+  recover on retry.
+- Proposed actions are inert until Confirm. Confirmation is guarded against duplicate
+  clicks, validates linked goal ownership and persists `status`/`result` on the message
+  actions so reloads do not re-enable completed or dismissed actions.
+- Phase 4 evidence is recorded in [`docs/phase-4-verification.md`](docs/phase-4-verification.md).
+
 ## Reports & Intelligence
 
 - Report generation is deterministic by default (`features/reports/generate.ts`),
@@ -166,11 +181,14 @@ Browser (React PWA, Dexie/IndexedDB) ──HTTP /api──▶ Fastify API ──
 - API: Vitest (forks, single fork) covers auth, privacy/AI authorization, sync
   conflicts, account changes, extraction and AI provider routing (mock provider).
 - Web: Vitest covers date/recurrence logic, formatting, deterministic report generation,
-  diary/search models, notification scheduling/preferences/lifecycle and task,
-  commitment and goal models. TypeScript strict mode and ESLint cover the whole monorepo.
+  diary/search models, notification scheduling/preferences/lifecycle, task/commitment/goal
+  models, AI availability and action execution/confirmation persistence. TypeScript strict
+  mode and ESLint cover the whole monorepo.
 - Playwright E2E covers auth/diary, Phase 2 autosave/history/blocks/search, Phase 3
-  notification bell and commitment/goal linking, tasks, sharing, sync conflicts, PWA
-  offline/share target, backup restore/sync and automated WCAG A/AA checks (axe-core).
-- Phase 3 evidence is recorded in [`docs/phase-3-verification.md`](docs/phase-3-verification.md).
+  notification bell and commitment/goal linking, Phase 4 AI-disabled/provider-failure/
+  action confirmation, tasks, sharing, sync conflicts, PWA offline/share target, backup
+  restore/sync and automated WCAG A/AA checks (axe-core).
+- Phase 3 evidence is recorded in [`docs/phase-3-verification.md`](docs/phase-3-verification.md)
+  and Phase 4 in [`docs/phase-4-verification.md`](docs/phase-4-verification.md).
 - CI runs lint, typecheck, API tests, web tests and full build on pushes/PRs; the
   release workflow runs semantic-release on `main` to bump/tag/publish versions.

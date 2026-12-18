@@ -72,7 +72,9 @@ The API stores its SQLite database, uploads, and auto-generated signing secret i
   access, comments, revocation, and audit of shared access.
 - **AI providers** — OpenAI, DeepSeek, custom OpenAI-compatible endpoints, Anthropic,
   Google and OpenCode native servers; primary/fallback routing, monthly token limits,
-  citations, and action proposals that require confirmation.
+  citations, and action proposals that require confirmation. Disabled AI falls back to
+  local search, provider failures are shown inline in the conversation, and confirmed
+  or dismissed action states persist across reloads with duplicate-confirm guards.
 - **Security & account** — email verification, password reset, PIN lock with offline
   unlock verifier, TOTP MFA with recovery codes, session management, audit events,
   2FA-ready cookies, CSRF/origin protection, Argon2id hashing, AES-256-GCM secrets.
@@ -235,11 +237,12 @@ and server-side AI features.
 pushes and pull requests. `npm run test:e2e` runs Playwright against the production
 build with an isolated API database (covering auth/diary, Phase 2 autosave/version/history,
 block reorder and search flows, Phase 3 reminders/notification bell and commitment/goal
-linking, task recurrence, sharing/revocation, sync conflicts, PWA
-installability/offline/share target, backup restore/sync, and automated WCAG A/AA checks
-with axe on login, home, diary and settings). Phase 2 evidence is in
-[`docs/phase-2-verification.md`](docs/phase-2-verification.md) and Phase 3 evidence is in
-[`docs/phase-3-verification.md`](docs/phase-3-verification.md).
+linking, Phase 4 AI-disabled/provider-failure/action-confirmation flows, task recurrence,
+sharing/revocation, sync conflicts, PWA installability/offline/share target, backup
+restore/sync, and automated WCAG A/AA checks with axe on login, home, diary and settings).
+Phase 2 evidence is in [`docs/phase-2-verification.md`](docs/phase-2-verification.md),
+Phase 3 in [`docs/phase-3-verification.md`](docs/phase-3-verification.md) and Phase 4 in
+[`docs/phase-4-verification.md`](docs/phase-4-verification.md).
 
 `.github/workflows/release.yml` runs `semantic-release` on pushes to `main` using
 Conventional Commits (`feat:` minor, `fix:` patch, `BREAKING CHANGE:` major). It
