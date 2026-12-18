@@ -75,7 +75,7 @@ export function IntelligencePage() {
     const r = savingResult; if (!r) return;
     const now = nowIso();
     const today = todayStr();
-    const report: StoredReport = { id: newId('rep'), ownerId: user.id, serverVersion: 0, createdAt: now, updatedAt: now, deletedAt: null, title: saveTitle.trim() || r.label, kind: 'custom', periodStart: addDays(today, -30), periodEnd: today, contentMarkdown: r.response.content, sources: (r.response.sources ?? []) as SourceRef[], generatedBy: 'ai', privacy: { ...DEFAULT_PRIVACY } };
+    const report: StoredReport = { id: newId('rep'), ownerId: user.id, serverVersion: 0, createdAt: now, updatedAt: now, deletedAt: null, title: saveTitle.trim() || r.label, kind: 'custom', periodStart: addDays(today, -30), periodEnd: today, contentMarkdown: r.response.content, sources: (r.response.sources ?? []) as SourceRef[], generatedBy: 'ai', privacy: { ...DEFAULT_PRIVACY, aiAccessible: false } };
     await saveRecord('reports', report as any, user.id);
     setSavingResult(null); toast('Saved to Reports.', 'success');
   };

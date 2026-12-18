@@ -110,7 +110,7 @@ export async function executeProposedAction(ownerId: string, action: ProposedAct
       const report = {
         id: newId('rep'), createdAt: now, updatedAt: now, deletedAt: null,
         title: generated.title, kind, periodStart: start, periodEnd: end, contentMarkdown: generated.contentMarkdown,
-        sources: generated.sources, generatedBy: 'deterministic', privacy: { aiAccessible: true, kbEligible: false, shareable: false, restricted: false },
+        sources: generated.sources, generatedBy: 'deterministic', privacy: { aiAccessible: false, kbEligible: false, shareable: false, restricted: false },
       };
       await saveRecord('reports', report as any, ownerId);
       return `Report “${generated.title}” generated. Open Reports to review or share it.`;

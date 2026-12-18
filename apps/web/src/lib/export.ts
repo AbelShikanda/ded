@@ -4,7 +4,7 @@ import { triggerBlobDownload } from '../api/client';
 import type { DiaryDate, DiaryEntry, Report } from '@ded/shared';
 import { diaryExportMarkdown } from '../features/diary/model';
 
-function safeFilename(name: string): string {
+export function safeFilename(name: string): string {
   return (name || 'document').replace(/[^a-z0-9\-_ ]/gi, '').trim().replace(/\s+/g, '-').toLowerCase() || 'document';
 }
 
@@ -31,8 +31,11 @@ export function markdownToPlainLines(md: string): { text: string; heading?: 1 | 
 
 export async function markdownToDocxBlob(title: string, markdown: string): Promise<Blob> {
   const children: Paragraph[] = [];
-  children.push(new Paragraph({ text: title, heading: HeadingLevel.TITLE }));
-  for (const line of markdownToPlainLines(markdown)) {
+  const lines = markdownToPlainLines(markdown);
+  const first = lines[0];
+  const markdownStartsWithTitle = first?.heading === 1 && first.text.trim().toLowerCase() === title.trim().toLowerCase();
+  if (!markdownStartsWithTitle) children.push(new Paragraph({ text: title, heading: HeadingLevel.TITLE }));
+  for (const line of lines) {
     if (!line.text) { children.push(new Paragraph({ text: '' })); continue; }
     if (line.heading === 1) children.push(new Paragraph({ text: line.text, heading: HeadingLevel.HEADING_1 }));
     else if (line.heading === 2) children.push(new Paragraph({ text: line.text, heading: HeadingLevel.HEADING_2 }));
@@ -77,7 +80,12 @@ export function printMarkdown(title: string, markdown: string): void {
 }
 
 export function reportMarkdown(report: Report): string {
-  return `# ${report.title}\n\n${report.contentMarkdown || ''}`;
+  const title = (report.title || 'Report').trim();
+  const heading = `# ${title}`;
+  const body = (report.contentMarkdown || '').trim();
+  if (!body) return heading;
+  if (body.split(/\r?\n/, 1)[0].trim() === heading) return body;
+  return `${heading}\n\n${body}`;
 }
 export function downloadReportMarkdown(report: Report): void {
   downloadMarkdown(report.title, reportMarkdown(report));

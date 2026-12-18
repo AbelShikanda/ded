@@ -58,7 +58,8 @@ function GenerateModal({ onClose, onCreated }: { onClose: () => void; onCreated:
         } catch (e: any) { toast(e instanceof ApiError ? `AI enhancement failed: ${e.message} — kept deterministic version.` : 'AI enhancement failed — kept deterministic version.', 'warning'); }
       }
       const now = nowIso();
-      const report: StoredReport = { id: newId('rep'), ownerId: user.id, serverVersion: 0, createdAt: now, updatedAt: now, deletedAt: null, title: form.title.trim() || gen.title, kind: form.kind, periodStart: form.start, periodEnd: form.end, contentMarkdown: markdown, sources: gen.sources, generatedBy: genBy, privacy: { ...DEFAULT_PRIVACY } };
+      const report: StoredReport = { id: newId('rep'), ownerId: user.id, serverVersion: 0, createdAt: now, updatedAt: now, deletedAt: null, title: form.title.trim() || gen.title, kind: form.kind, periodStart: form.start, periodEnd: form.end, contentMarkdown: markdown, sources: gen.sources, generatedBy: genBy, privacy: { ...DEFAULT_PRIVACY, aiAccessible: false } };
+      await saveRecord('reports', report as any, user.id);
       setPreview({ title: report.title, markdown, sources: gen.sources, genBy });
       setBusy(false);
       onCreated(report);

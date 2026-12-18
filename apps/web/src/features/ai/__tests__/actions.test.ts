@@ -99,7 +99,7 @@ describe('executeProposedAction', () => {
     const reportMsg = await executeProposedAction(uid, action('generate_report', { kind: 'weekly_review', periodStart: '2026-12-14', periodEnd: '2026-12-20' }));
     expect(reportMsg).toContain('Report');
     const report = (await db.reports.where('ownerId').equals(uid).toArray())[0];
-    expect(report).toMatchObject({ kind: 'weekly_review', periodStart: '2026-12-14', periodEnd: '2026-12-20', generatedBy: 'deterministic' });
+    expect(report).toMatchObject({ kind: 'weekly_review', periodStart: '2026-12-14', periodEnd: '2026-12-20', generatedBy: 'deterministic', privacy: { aiAccessible: false, kbEligible: false, shareable: false, restricted: false } });
     expect(report.sources).toEqual(expect.any(Array));
 
     expect(await executeProposedAction(uid, action('search_records', { query: 'launch' }))).toBe('Searching for “launch”.');
