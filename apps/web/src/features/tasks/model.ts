@@ -3,6 +3,7 @@ import { nowIso, type StoredTask } from '../../lib/db';
 import { newId } from '../../lib/ids';
 import { saveRecord } from '../../lib/records';
 import { nextOccurrenceDate, todayStr } from '../../lib/dates';
+import { clearNotificationsForLinked } from '../../lib/notifications';
 
 export interface TaskInput {
   title: string;
@@ -34,15 +35,23 @@ export async function createTask(ownerId: string, input: TaskInput): Promise<Sto
 export async function updateTask(ownerId: string, task: StoredTask, patch: Partial<Task>, detail?: string): Promise<StoredTask> {
   const now = nowIso();
   const history = patch.history ?? [...(task.history ?? []), ...(detail ? [{ at: now, action: 'updated', detail }] : [])];
-  return saveRecord('tasks', { ...task, ...patch, history } as any, ownerId);
+  const saved = await saveRecord('tasks', { ...task, ...patch, history } as any, ownerId);
+  const dueChanged = patch.dueDate !== undefined && patch.dueDate !== task.dueDate;
+  const statusChanged = patch.status !== undefined && patch.status !== task.status;
+  if (dueChanged || statusChanged || (patch.deletedAt && !task.deletedAt)) {
+    await clearNotificationsForLinked(ownerId, 'task', task.id);
+  }
+  return saved;
 }
 
 /** Toggle completion; recurring tasks spawn their next occurrence when completed. */
 export async function setTaskCompleted(ownerId: string, task: StoredTask, done: boolean): Promise<StoredTask> {
+  if (done && task.status === 'completed') return task;
   const now = nowIso();
   const history = [...(task.history ?? []), { at: now, action: done ? 'completed' : 'reopened' }];
   const patch: Partial<Task> = { status: done ? 'completed' : 'not_started', completedAt: done ? now : null, history };
   const saved = await saveRecord('tasks', { ...task, ...patch } as any, ownerId);
+  if (done) await clearNotificationsForLinked(ownerId, 'task', task.id);
   if (done && task.recurrence && task.recurrence.freq) {
     const base = task.dueDate ?? todayStr();
     const next = nextOccurrenceDate(task.recurrence, base);
@@ -59,8 +68,13 @@ export async function setTaskCompleted(ownerId: string, task: StoredTask, done: 
 }
 
 export async function updateTaskStatus(ownerId: string, task: StoredTask, status: TaskStatus): Promise<StoredTask> {
+  if (task.status === status) return task;
   const now = nowIso();
-  return saveRecord('tasks', { ...task, status, completedAt: status === 'completed' ? (task.completedAt ?? now) : null, history: [...(task.history ?? []), { at: now, action: 'status_changed', detail: status.replace('_', ' ') }] } as any, ownerId);
+  const saved = await saveRecord('tasks', { ...task, status, completedAt: status === 'completed' ? (task.completedAt ?? now) : null, history: [...(task.history ?? []), { at: now, action: 'status_changed', detail: status.replace('_', ' ') }] } as any, ownerId);
+  if (status === 'completed' || status === 'cancelled' || task.status === 'completed' || task.status === 'cancelled') {
+    await clearNotificationsForLinked(ownerId, 'task', task.id);
+  }
+  return saved;
 }
 
 export function taskPriorityLabel(p: TaskPriority): string { return { low: 'Low', medium: 'Medium', high: 'High', urgent: 'Urgent' }[p] ?? p; }

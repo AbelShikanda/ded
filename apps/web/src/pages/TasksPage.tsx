@@ -7,7 +7,7 @@ import { useDataStore } from '../state/data';
 import { createTask, updateTask, setTaskCompleted, updateTaskStatus, isTaskOpen, taskPriorityLabel, taskStatusLabel, type TaskInput } from '../features/tasks/model';
 import { newId } from '../lib/ids';
 import { storeAndUploadFile } from '../lib/records';
-import { addDays, humanRecurrence, todayStr } from '../lib/dates';
+import { addDays, humanRecurrence, nextOccurrenceDate, todayStr } from '../lib/dates';
 import { Modal, ConfirmDialog, EmptyState, TagInput, toast } from '../components/ui';
 import { AttachmentMedia } from '../components/AttachmentMedia';
 import type { StoredTask, StoredGoal } from '../lib/db';
@@ -25,14 +25,14 @@ interface FormState {
 }
 const emptyForm = (): FormState => ({ title: '', description: '', dueDate: '', dueTime: '', priority: 'medium', category: 'General', tags: [], goalId: '', freq: '', interval: 1, until: '', subtasks: [] });
 
-function TaskFormModal({ task, prefillDate, onClose }: { task: StoredTask | null; prefillDate?: string | null; onClose: () => void }) {
+function TaskFormModal({ task, prefillDate, prefillGoalId, onClose }: { task: StoredTask | null; prefillDate?: string | null; prefillGoalId?: string | null; onClose: () => void }) {
   const user = useAuthStore((s) => s.user)!;
   const mode = useAuthStore((s) => s.mode);
   const goals = useDataStore((s) => s.goals).filter((g) => g.ownerId === user.id && !g.deletedAt) as StoredGoal[];
   const [form, setForm] = useState<FormState>(() => task ? {
     title: task.title, description: task.description, dueDate: task.dueDate ?? '', dueTime: task.dueTime ?? '', priority: task.priority, category: task.category || 'General', tags: task.tags ?? [], goalId: task.goalId ?? '',
     freq: task.recurrence?.freq ?? '', interval: task.recurrence?.interval ?? 1, until: task.recurrence?.until ?? '', subtasks: task.subtasks ?? [],
-  } : { ...emptyForm(), dueDate: prefillDate ?? '' });
+  } : { ...emptyForm(), dueDate: prefillDate ?? '', goalId: prefillGoalId ?? '' });
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm((f) => ({ ...f, [k]: v }));
@@ -156,14 +156,14 @@ export function TasksPage() {
   const [tagFilter, setTagFilter] = useState('all');
   const [sort, setSort] = useState<'due' | 'priority' | 'created' | 'title'>('due');
   const [view, setView] = useState<'list' | 'board'>('list');
-  const [editing, setEditing] = useState<{ task: StoredTask | null; prefillDate?: string | null } | null>(null);
+  const [editing, setEditing] = useState<{ task: StoredTask | null; prefillDate?: string | null; prefillGoalId?: string | null } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<StoredTask | null>(null);
   const today = todayStr();
 
   useEffect(() => {
     const id = searchParams.get('task');
     if (id) { const t = tasks.find((x) => x.id === id); if (t) setEditing({ task: t }); const next = new URLSearchParams(searchParams); next.delete('task'); setSearchParams(next, { replace: true }); }
-    else if (searchParams.get('new')) { setEditing({ task: null, prefillDate: searchParams.get('date') }); const next = new URLSearchParams(searchParams); next.delete('new'); next.delete('date'); setSearchParams(next, { replace: true }); }
+    else if (searchParams.get('new')) { setEditing({ task: null, prefillDate: searchParams.get('date'), prefillGoalId: searchParams.get('goal') }); const next = new URLSearchParams(searchParams); next.delete('new'); next.delete('date'); next.delete('goal'); setSearchParams(next, { replace: true }); }
   }, [searchParams, tasks, setSearchParams]);
 
   const categories = useMemo(() => Array.from(new Set(tasks.map((t) => t.category).filter(Boolean))).sort(), [tasks]);
@@ -202,7 +202,11 @@ export function TasksPage() {
   const doneToday = tasks.filter((t) => t.status === 'completed' && t.completedAt && t.completedAt.slice(0, 10) === today).length;
   const goalTitle = (id: string | null) => id ? goals.find((g) => g.id === id)?.title : null;
 
-  const toggle = async (t: StoredTask, done: boolean) => { await setTaskCompleted(user.id, t, done); toast(done ? (t.recurrence ? 'Completed — next occurrence scheduled.' : 'Task completed.') : 'Task reopened.', 'success'); };
+  const toggle = async (t: StoredTask, done: boolean) => {
+    await setTaskCompleted(user.id, t, done);
+    const next = done && t.recurrence ? nextOccurrenceDate(t.recurrence, t.dueDate ?? todayStr()) : null;
+    toast(done ? (t.recurrence ? (next ? 'Completed — next occurrence scheduled.' : 'Completed — no further occurrences.') : 'Task completed.') : 'Task reopened.', 'success');
+  };
   const changeStatus = async (t: StoredTask, status: TaskStatus) => { if (status === 'completed') await toggle(t, true); else await updateTaskStatus(user.id, t, status); };
   const confirmDelete = async () => { const t = deleteTarget; setDeleteTarget(null); if (!t) return; await updateTask(user.id, t, { deletedAt: new Date().toISOString() } as any, 'deleted'); toast('Task deleted.', 'info'); };
   const clearFilters = () => { setSearch(''); setStatusFilter('open'); setPriorityFilter('all'); setCategoryFilter('all'); setTagFilter('all'); setDueFilter('all'); };
@@ -316,7 +320,7 @@ export function TasksPage() {
         </div>
       )}
 
-      {editing && <TaskFormModal task={editing.task} prefillDate={editing.prefillDate} onClose={() => setEditing(null)} />}
+      {editing && <TaskFormModal task={editing.task} prefillDate={editing.prefillDate} prefillGoalId={editing.prefillGoalId} onClose={() => setEditing(null)} />}
       {deleteTarget && <ConfirmDialog title="Delete task?" message={`“${deleteTarget.title}” will be removed from your task list and calendar. This syncs to all devices.`} confirmLabel="Delete task" danger onCancel={() => setDeleteTarget(null)} onConfirm={() => void confirmDelete()} />}
     </div>
   );

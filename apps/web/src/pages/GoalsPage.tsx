@@ -218,7 +218,7 @@ export function GoalsPage() {
                   {g.status === 'active' && <><button className="btn btn-sm" onClick={() => void changeStatus(g, 'completed')}><CheckCircle2 size={12} /> Complete</button><button className="btn btn-sm" onClick={() => void changeStatus(g, 'paused')}><PauseCircle size={12} /> Pause</button><button className="btn btn-sm" onClick={() => void changeStatus(g, 'abandoned')}><XCircle size={12} /> Abandon</button></>}
                   {g.status === 'paused' && <><button className="btn btn-sm" onClick={() => void changeStatus(g, 'active')}><PlayCircle size={12} /> Resume</button><button className="btn btn-sm" onClick={() => void changeStatus(g, 'abandoned')}><XCircle size={12} /> Abandon</button></>}
                   {(g.status === 'completed' || g.status === 'abandoned') && <button className="btn btn-sm" onClick={() => void changeStatus(g, 'active')}><PlayCircle size={12} /> Reopen</button>}
-                  <button className="btn btn-sm" onClick={() => navigate(`/tasks?new=1`)}><ListTodo size={12} /> Add task</button>
+                  <button className="btn btn-sm" onClick={() => navigate(`/tasks?new=1&goal=${g.id}`)}><ListTodo size={12} /> Add task</button>
                 </div>
               </div>
             );

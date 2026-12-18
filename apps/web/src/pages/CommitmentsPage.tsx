@@ -4,8 +4,7 @@ import { Plus, Handshake, Pencil, Trash2, CheckCircle2, XCircle, RotateCcw, Cale
 import type { CommitmentMadeBy, CommitmentStatus } from '@ded/shared';
 import { useAuthStore } from '../state/auth';
 import { useDataStore } from '../state/data';
-import { createCommitment, updateCommitment, setCommitmentStatus, type CommitmentInput } from '../features/commitments/model';
-import { createTask } from '../features/tasks/model';
+import { createCommitment, updateCommitment, setCommitmentStatus, convertCommitmentToTask, type CommitmentInput } from '../features/commitments/model';
 import { todayStr } from '../lib/dates';
 import { Modal, ConfirmDialog, EmptyState, toast } from '../components/ui';
 import type { StoredCommitment } from '../lib/db';
@@ -109,8 +108,7 @@ export function CommitmentsPage() {
 
   const mark = async (c: StoredCommitment, status: CommitmentStatus) => { await setCommitmentStatus(user.id, c, status); toast(status === 'fulfilled' ? 'Marked as fulfilled.' : status === 'cancelled' ? 'Commitment cancelled.' : 'Commitment reopened.', 'success'); };
   const toTask = async (c: StoredCommitment) => {
-    const prefix = c.madeBy === 'me' ? 'Deliver: ' : 'Follow up: ';
-    await createTask(user.id, { title: `${prefix}${c.description}`, description: [c.person, c.organization, c.notes].filter(Boolean).join(' · '), dueDate: c.followUpDate ?? c.expectedDate ?? today });
+    await convertCommitmentToTask(user.id, c, today);
     toast('Task created from commitment.', 'success');
     navigate('/tasks');
   };
@@ -165,6 +163,7 @@ export function CommitmentsPage() {
                     <div className="row wrap" style={{ gap: 8, marginTop: 10 }}>
                       {c.expectedDate && <span className={`pill ${c.status === 'open' && c.expectedDate < today ? 'danger' : ''}`}><CalendarClock size={11} /> Expected {c.expectedDate === today ? 'today' : c.expectedDate}</span>}
                       {c.followUpDate && <span className={`pill ${c.status === 'open' && c.followUpDate < today ? 'danger' : c.followUpDate === today ? 'accent' : ''}`}><CalendarClock size={11} /> Follow up {c.followUpDate === today ? 'today' : c.followUpDate}</span>}
+                      {(c.taskIds?.length ?? 0) > 0 && <span className="pill"><ListTodo size={11} /> {c.taskIds.length} linked task{c.taskIds.length === 1 ? '' : 's'}</span>}
                     </div>
                   </div>
                   <div className="row wrap" style={{ gap: 4, justifyContent: 'flex-end', maxWidth: 290 }}>
