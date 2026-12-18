@@ -1,0 +1,51 @@
+{
+  "name": "digital-executive-diary",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "workspaces": [
+    "packages/shared",
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "build": "npm run build -w @ded/shared && npm run build -w @ded/api && npm run build -w @ded/web",
+    "dev": "npm run build -w @ded/shared && concurrently -n api,web -c yellow,cyan \"npm run dev -w @ded/api\" \"npm run dev -w @ded/web\"",
+    "dev:api": "npm run dev -w @ded/api",
+    "dev:web": "npm run dev -w @ded/web",
+    "typecheck": "npm run build -w @ded/shared && npm run typecheck -w @ded/api && npm run typecheck -w @ded/web",
+    "lint": "eslint .",
+    "test": "npm run build -w @ded/shared && npm run test -w @ded/api && npm run test -w @ded/web",
+    "version:show": "node -e \"import('./packages/shared/dist/version.js').then(m=>console.log(m.APP_VERSION))\"",
+    "start:app": "bash scripts/ded-launcher.sh",
+    "shortcut": "bash scripts/install-shortcut.sh",
+    "release": "semantic-release",
+    "version:sync": "node scripts/set-version.mjs",
+    "backup:api": "node scripts/backup-api.mjs",
+    "test:e2e": "npm run build -w @ded/shared && npm run build -w @ded/api && npm run build -w @ded/web && playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^9.17.0",
+    "@playwright/test": "^1.66.1",
+    "@semantic-release/changelog": "^6.0.3",
+    "@semantic-release/commit-analyzer": "^13.0.1",
+    "@semantic-release/exec": "^6.0.3",
+    "@semantic-release/git": "^10.0.1",
+    "@semantic-release/github": "^11.0.6",
+    "@semantic-release/release-notes-generator": "^14.1.1",
+    "concurrently": "^9.1.0",
+    "conventional-changelog-conventionalcommits": "^8.0.0",
+    "eslint": "^9.17.0",
+    "globals": "^15.14.0",
+    "semantic-release": "^24.2.9",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "allowScripts": {
+    "better-sqlite3@11.10.0": true
+  }
+}

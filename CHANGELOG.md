@@ -1,0 +1,47 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.0] - 2026-12-18
+
+### Added
+- Monorepo with shared domain package, Fastify/SQLite API and React/Vite/Dexie PWA client.
+- Diary pages, entries, templates, history, attachments, archive and rich-text/block editing.
+- Inbox capture and local full-text search across all record types.
+- Calendar with month, week and year views aggregating diary pages, entries, tasks,
+  commitments, goals and reminders.
+- Tasks (list/board, recurrence, subtasks, attachments, history), commitments with
+  follow-ups and task conversion, and goals with milestones and updates.
+- Knowledgebase items, entry review queue, document upload/extraction/chunking and privacy controls.
+- Deterministic intelligence insights, AI research/analysis, and report generation with
+  Markdown/HTML/DOCX/print export.
+- Sharing with role-based access, comments, revocation and access auditing.
+- Multi-provider AI assistant (OpenAI, DeepSeek, OpenAI-compatible, Anthropic, Google,
+  OpenCode native) with primary/fallback routing, token limits, citations and confirmable actions.
+- Account security: Argon2id passwords/PINs, TOTP MFA with recovery codes, session
+  management, audit events, CSRF/origin protection, offline PIN verification and auto-lock.
+- PWA offline-first support: base-aware manifest with shortcuts, screenshots, maskable
+  icons and share target; Workbox app-shell precaching with network-only API; install
+  prompt with iOS guidance; update prompt with manual/hourly checks; offline banner and
+  offline-ready notice; persistent-storage request and storage panel; sync outbox,
+  cursor pull and conflict resolution.
+- One-click launcher and desktop shortcut (`scripts/ded-launcher.sh`,
+  `scripts/install-shortcut.sh`) starting the API on port 8400 and web app on port 5173.
+- Offline-first session snapshot: previously signed-in server accounts reopen cached
+  diary data offline, re-validate on reconnect and clear the snapshot on sign-out.
+- Backup restore in Settings → Data & Privacy: validate, preview and merge JSON exports
+  (server or local format), preserving IDs, applying preferences/profile and queuing sync.
+- Route-level code splitting for all authenticated pages, reducing the initial JS bundle.
+- Production hardening: Dockerfile multi-stage API/PWA images, docker-compose with
+  optional Caddy HTTPS, nginx SPA/reverse-proxy config, `.env.example`, SMTP/Resend mail
+  transports, `/api/ready`, security headers, online SQLite backup script with retention.
+- Playwright E2E suite (auth/diary, tasks, sharing, sync conflicts, PWA offline/share
+  target, backup restore/sync, accessibility checks), expanded API tests, GitHub
+  Actions release workflow with semantic-release, version sync script, CHANGELOG and
+  automated tagging.
+- Accessibility pass: WCAG A/AA contrast fixes across all five themes and the diary
+  paper surface, verified by axe-core in Playwright.
+- ESLint flat config, web Vitest suite, README/ARCHITECTURE/CHANGELOG documentation,
+  GitHub Actions CI and GitHub Pages deployment workflow.

@@ -1,0 +1,15 @@
+.git
+.github
+node_modules
+**/node_modules
+**/dist
+apps/api/data
+apps/api/uploads
+backups
+test-results
+playwright-report
+coverage
+.env
+.env.*
+!.env.example
+*.log
