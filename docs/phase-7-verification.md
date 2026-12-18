@@ -12,8 +12,8 @@ Scope: Full CI/E2E/release verification and final acceptance evidence.
 | `npm test` | Passed: API 10 files / 36 tests; web 14 files / 68 tests |
 | `npm run build` | Passed; shared/API/web built, production PWA and `404.html` generated |
 | `npx playwright test --reporter=line` | Passed: **24/24** E2E tests in **3.3m** |
-| `npm run version:show` | `1.0.0` |
-| Version alignment check | root/API/web/shared `package.json`, lockfile root/workspaces and `APP_VERSION` all `1.0.0` |
+| `npm run version:show` | `1.1.0` |
+| Version alignment check | root/API/web/shared `package.json`, lockfile root/workspaces and `APP_VERSION` all `1.1.0` |
 | Workflow YAML parse | `.github/workflows/ci.yml`, `release.yml`, `pages.yml` all parse successfully |
 | `.releaserc.json` validation | Valid JSON; `main` branch; 6 plugins (commit-analyzer, release-notes, changelog, exec version sync, git assets, GitHub release) |
 | `docker compose config -q` | Passed using temporary `.env` copied from `.env.example` |
@@ -33,9 +33,13 @@ Scope: Full CI/E2E/release verification and final acceptance evidence.
   `@semantic-release/git` plus GitHub Releases.
 - Local git history through Phase 6 uses Conventional Commit messages compatible with
   `conventionalcommits` semantic-release presets.
-- No remote push or release was performed from this environment; GitHub Actions execution
-  occurs on the next push to `main`. Existing live Pages deployment/versioning was
-  previously verified in Actions.
+- `origin/main` contained the semantic-release `78dc387 chore(release): 1.1.0 [skip ci]`
+  commit (tag `v1.1.0`) built from the Phase 1–2 commits. The Phase 3–7 work was rebased
+  cleanly onto it; workspace versions and `APP_VERSION` are aligned at `1.1.0`, and the
+  next push to `main` runs the CI/release workflows and computes the next semantic version.
+- No remote push or release was performed from the original local-only workspace; GitHub
+  Actions execution occurs on the integration push to `main`. Existing live Pages
+  deployment/versioning was previously verified in Actions.
 
 ## Final acceptance summary
 

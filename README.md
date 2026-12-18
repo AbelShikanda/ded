@@ -5,7 +5,7 @@ Write daily pages, capture entries, run tasks, commitments and goals, build a cu
 Knowledgebase, generate reports, and use an AI assistant that only sees records you
 explicitly authorize.
 
-**Version:** 1.0.0 · **License:** private project
+**Version:** 1.1.0 · **License:** private project
 
 ## Quick start (desktop)
 
@@ -259,5 +259,5 @@ is in [`docs/phase-2-verification.md`](docs/phase-2-verification.md), Phase 3 in
 E2E suite before running `semantic-release` on pushes to `main` using Conventional Commits (`feat:` minor, `fix:` patch, `BREAKING CHANGE:` major). It
 updates `CHANGELOG.md`, syncs all workspace versions and `APP_VERSION` via
 `scripts/set-version.mjs`, commits the release, tags `vX.Y.Z`, creates the GitHub
-Release and triggers the Pages workflow for the tag. The initial baseline is tagged
-`v1.0.0`.
+Release; the push to `main` deploys Pages (Pages is not tag-triggered). Releases
+`v1.0.0` and `v1.1.0` are already tagged.
