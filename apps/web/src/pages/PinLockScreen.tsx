@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { Delete, LogOut, Lock } from 'lucide-react';
 import { useAuthStore } from '../state/auth';
 import { ApiError } from '../api/client';
@@ -50,18 +50,19 @@ export function PinLockScreen() {
         <div className="brand-mark" style={{ margin: '0 auto 12px', width: 44, height: 44, fontSize: 23 }}><Lock size={20} /></div>
         <div className="eyebrow">Diary locked</div>
         <h1 style={{ fontSize: 26, marginTop: 4 }}>{user?.name ? `Welcome back, ${user.name.split(/\s+/)[0]}` : 'Welcome back'}</h1>
-        <p className="small muted" style={{ marginTop: 6 }}>Enter your {length}-digit PIN to open your diary.</p>
-        <div className="pin-dots" key={attemptKey} aria-label={`${pin.length} of ${length} digits entered`}>
+        <p className="small muted" id="pin-instructions" style={{ marginTop: 6 }}>Enter your {length}-digit PIN to open your diary.</p>
+        <div className="pin-dots" key={attemptKey} aria-hidden="true">
           {Array.from({ length }).map((_, i) => <span key={i} className={`pin-dot ${i < pin.length ? 'filled' : ''}`} />)}
         </div>
-        <div style={{ minHeight: 20 }} className={error ? 'auth-error' : ''}>{busy ? <span className="small muted">Verifying…</span> : error}</div>
-        <div className="pin-pad">
+        <div className="sr-only" role="status" aria-live="polite">{busy ? 'Verifying PIN' : `${pin.length} of ${length} digits entered`}</div>
+        <div style={{ minHeight: 20 }} className={error ? 'auth-error' : ''} role={error ? 'alert' : undefined}>{busy ? <span className="small muted">Verifying…</span> : error}</div>
+        <div className="pin-pad" role="group" aria-label="PIN keypad" aria-describedby="pin-instructions">
           {keys.map((k) => <button key={k} className="pin-key" onClick={() => press(k)} disabled={busy}>{k}</button>)}
-          <button className="pin-key ghost" onClick={() => void logout()} title="Sign out"><LogOut size={15} /></button>
+          <button className="pin-key ghost" onClick={() => void logout()} title="Sign out" aria-label="Sign out"><LogOut size={15} /></button>
           <button className="pin-key" onClick={() => press('0')} disabled={busy}>0</button>
           <button className="pin-key ghost" onClick={back} disabled={busy} aria-label="Delete digit"><Delete size={17} /></button>
         </div>
-        <div className="hint" style={{ marginTop: 16 }}>Your PIN protects this device’s screen. Data remains encrypted in transit and sessions can be revoked in Settings → Security.</div>
+        <div className="hint" style={{ marginTop: 16 }}>Your PIN protects this screen. It does not encrypt the diary at rest. Data is encrypted in transit and sessions can be revoked in Settings → Security.</div>
       </div>
     </div>
   );

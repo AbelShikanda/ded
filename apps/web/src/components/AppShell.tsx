@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home, Sun, BookOpen, Inbox, CalendarDays, CheckSquare, Handshake, Target, Library, Brain, FileText, Share2, Settings,
-  Lock, LogOut, Search, Menu, PanelLeftClose, PanelLeftOpen, Download, CloudOff, RefreshCw, Wifi, WifiOff, X, RotateCw, Share,
+  Lock, LogOut, Search, Menu, PanelLeftClose, PanelLeftOpen, Download, CloudOff, RefreshCw, WifiOff, X, RotateCw, Share,
 } from 'lucide-react';
 import { APP_NAME, APP_VERSION } from '@ded/shared';
 import { useAuthStore } from '../state/auth';
@@ -36,6 +36,29 @@ const NAV: { section: string; items: { to: string; label: string; icon: JSX.Elem
     { to: '/shared', label: 'Shared', icon: <Share2 size={17} /> },
   ] },
 ];
+
+const ROUTE_TITLES: Record<string, string> = {
+  '/': 'Home',
+  '/day': 'My Day',
+  '/diary': 'Diary',
+  '/inbox': 'Inbox',
+  '/calendar': 'Calendar',
+  '/tasks': 'Tasks',
+  '/commitments': 'Commitments',
+  '/goals': 'Goals',
+  '/knowledge': 'Knowledgebase',
+  '/intelligence': 'Intelligence',
+  '/reports': 'Reports',
+  '/shared': 'Shared',
+  '/search': 'Search',
+  '/settings': 'Settings',
+};
+
+function routeTitle(pathname: string): string {
+  if (pathname.startsWith('/diary/')) return 'Diary';
+  if (pathname.startsWith('/settings')) return 'Settings';
+  return ROUTE_TITLES[pathname] ?? APP_NAME;
+}
 
 function SyncBadge({ compact }: { compact?: boolean }) {
   const state = useSyncStore((s) => s.state);
@@ -137,12 +160,21 @@ export function AppShell({ children }: { children: ReactNode }) {
   const entries = useDataStore((s) => s.entries);
   const [collapsed, setCollapsed] = useState<boolean>(() => { try { return localStorage.getItem('ded_sidebar_collapsed') === '1'; } catch { return false; } });
   const [query, setQuery] = useState('');
+  const mainRef = useRef<HTMLElement>(null);
+  const firstRoute = useRef(true);
   useEffect(() => {
     const onReady = () => toast('App cached for offline use — you can open the diary without a connection.', 'success');
     window.addEventListener('ded:pwa-offline-ready', onReady);
     return () => window.removeEventListener('ded:pwa-offline-ready', onReady);
   }, []);
   useEffect(() => { if (location.pathname === '/search') { const q = new URLSearchParams(location.search).get('q'); if (q !== null) setQuery(q); } }, [location.pathname, location.search]);
+  useEffect(() => {
+    const label = routeTitle(location.pathname);
+    document.title = location.pathname === '/' ? APP_NAME : `${label} · ${APP_NAME}`;
+    if (firstRoute.current) { firstRoute.current = false; return; }
+    const frame = window.requestAnimationFrame(() => mainRef.current?.focus());
+    return () => window.cancelAnimationFrame(frame);
+  }, [location.pathname]);
   const inboxCount = useMemo(() => entries.filter((e) => e.date === null && !e.archived && e.status !== 'published').length, [entries]);
 
   const toggleCollapsed = () => setCollapsed((v) => { const n = !v; try { localStorage.setItem('ded_sidebar_collapsed', n ? '1' : '0'); } catch { /* ignore */ } return n; });
@@ -180,10 +212,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="app-shell">
+    <>
+      <a className="skip-link" href="#main-content" onClick={(e) => { e.preventDefault(); mainRef.current?.focus(); }}>Skip to main content</a>
+      <div className="app-shell">
       <aside className={`sidebar ${collapsed ? 'collapsed' : ''}`}>
         {sidebar}
-        <button className="icon-btn" onClick={toggleCollapsed} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} style={{ position: 'absolute', top: 16, right: collapsed ? 16 : -14, background: 'var(--panel-2)', border: '1px solid var(--border-strong)', width: 28, height: 28 }}>
+        <button className="icon-btn" onClick={toggleCollapsed} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} style={{ position: 'absolute', top: 16, right: collapsed ? 16 : -14, background: 'var(--panel-2)', border: '1px solid var(--border-strong)', width: 28, height: 28 }}>
           {collapsed ? <PanelLeftOpen size={14} /> : <PanelLeftClose size={14} />}
         </button>
       </aside>
@@ -208,7 +242,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button className="icon-btn hide-mobile" title="Sign out" onClick={() => void logout()} aria-label="Sign out"><LogOut size={17} /></button>
           </div>
         </header>
-        <main className="content">
+        <main id="main-content" ref={mainRef} tabIndex={-1} className="content">
           <OfflineBanner />
           <LocalModeBanner />
           <InstallPrompt />
@@ -223,8 +257,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <NavLink to="/settings" className={({ isActive }) => isActive ? 'active' : ''}><Menu size={19} /><span>More</span></NavLink>
       </nav>
       <UpdateToast />
-    </div>
+      </div>
+    </>
   );
 }
-
-void Search; void Wifi; void WifiOff; void CloudOff; void toast; void APP_NAME;

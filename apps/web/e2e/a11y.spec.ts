@@ -15,6 +15,10 @@ test('login page and core authenticated views pass automated WCAG A/AA checks', 
 
   const user = await createUser('a11y');
   await login(page, user);
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#main-content')).toBeFocused();
   await expectAccessible(page, 'home');
   await page.goto('/diary');
   await expect(page.locator('.page-title')).toBeVisible();
